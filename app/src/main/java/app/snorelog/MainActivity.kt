@@ -451,8 +451,8 @@ class MainActivity : AppCompatActivity() {
                     marginLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(4f, 24f, st.margin) { st.margin = it; mText(it) },
                     switch("Detect farts (for fun)", st.fart) { st.fart = it },
                     tv("Experimental. When the AI hears a fart more strongly than snoring, the clip is counted as a fart instead of snoring. Only sounds of 0.8 s or longer are checked. Fart clips are kept for the normal retention time.", LABEL, sub),
-                    switch("Ignore phone buzz and notification sounds", st.ignoreAlerts) { st.ignoreAlerts = it; if (it && !NotifLog.granted(this)) notifAccessDialog() },
-                    tv("Drops clips that start right after the phone vibrates (motion sensor, a little more battery) or a notification sounds (needs notification access). Dropped clips can be reviewed for 3 days.", LABEL, sub),
+                    switch("Ignore phone buzz and notification sounds", st.ignoreAlerts) { st.ignoreAlerts = it },
+                    tv("Drops clips that sound like a notification or start right after the phone vibrates. Uses the motion sensor, a little more battery. Dropped clips can be reviewed for 3 days.", LABEL, sub),
                     switch("Vibrate after 15 s of continuous snoring", st.nudge) { st.nudge = it },
                     switch("Suspected breathing-pause detection (experimental)", st.apnea) { st.apnea = it },
                     tv("Changes apply at the next start.", LABEL, sub).apply { setPadding(0, dp(8), 0, 0) },
@@ -652,25 +652,6 @@ class MainActivity : AppCompatActivity() {
             cleaned = true
             try { val d = Db(this); Settings(this).let { if (it.autoClean) d.purge(it.retention, it.dataKeep, 3) }; d.close() } catch (_: Throwable) { }
         }
-        // One-time question after the update, once the battery dialog is out of the way.
-        val st = Settings(this)
-        if (!st.alertsAsked && (ignoringBattery() || st.battNever)) {
-            st.alertsAsked = true
-            if (!(st.ignoreAlerts && NotifLog.granted(this))) h.postDelayed({ if (!isFinishing) askAlerts() }, 1200)
-        }
-    }
-
-    private fun askAlerts() {
-        val st = Settings(this)
-        if (st.ignoreAlerts) { notifAccessDialog(); return }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.t("Ignore phone buzz and notification sounds?"))
-            .setMessage(L.t("SnoreLog can drop clips caused by a phone vibration or a notification sound, so they are not counted as snoring. For notification sounds it needs notification access: Android will warn that apps with this access can read your notifications. SnoreLog only notes the time a notification that makes a sound arrives. It never reads, stores or sends their content. You can change this later in Settings > Detection."))
-            .setNegativeButton(L.t("No thanks"), null)
-            .setPositiveButton(L.t("Turn on")) { _, _ ->
-                st.ignoreAlerts = true
-                if (!NotifLog.granted(this)) try { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { toast("Cannot open the settings") }
-            }.show()
     }
     override fun onPause() {
         super.onPause()
@@ -808,16 +789,6 @@ class MainActivity : AppCompatActivity() {
         list.visibility = if (evOpen) View.VISIBLE else View.GONE
         rejBody.visibility = if (rejOpen) View.VISIBLE else View.GONE
         L.walk(rootView)
-    }
-
-    private fun notifAccessDialog() {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.t("Notification access"))
-            .setMessage(L.t("To ignore notification sounds, SnoreLog needs to know when one arrives. Android will warn that apps with this access can read your notifications. SnoreLog only notes the time a notification that makes a sound arrives. It never reads, stores or sends their content, and the time is forgotten right after. You can decline: phone buzz detection keeps working without it."))
-            .setNegativeButton(L.t("Not now"), null)
-            .setPositiveButton(L.t("Continue")) { _, _ ->
-                try { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { toast("Cannot open the settings") }
-            }.show()
     }
 
     private fun confirmDelete(es: List<Ev>) {
