@@ -356,3 +356,7 @@ Ignore phone buzz and notification sounds	Ignoruj wibracje i dźwięki powiadomi
 Drops clips that sound like a notification or start right after the phone vibrates. Uses the motion sensor, a little more battery. Dropped clips can be reviewed for 3 days.	Odrzuca nagrania brzmiące jak powiadomienie lub zaczynające się tuż po wibracji telefonu. Używa czujnika ruchu, trochę więcej baterii. Odrzucone nagrania można przejrzeć przez 3 dni.
 ~notification ([\d.]+)	powiadomienie $1
 vibration	wibracja
+Events list redesigned: nearby events are grouped into episodes with a small loudness bar chart, each clip shows its own waveform, and Loudest and Longest highlights sit on top. Chips switch between Episodes, Loudest and Longest.	Lista zdarzeń przeprojektowana: bliskie zdarzenia są grupowane w epizody z małym wykresem głośności, każde nagranie ma własny przebieg, a na górze są wyróżnienia Najgłośniejsze i Najdłuższe. Przyciski przełączają Epizody, Najgłośniejsze i Najdłuższe.
+Episodes	Epizody
+~(\d+) events, ([\d.]+) min	$1 zdarzeń, $2 min
+~Show (\d+) more	Pokaż jeszcze $1

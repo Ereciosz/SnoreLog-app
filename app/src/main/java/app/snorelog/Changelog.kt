@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.58" to "Events list redesigned: nearby events are grouped into episodes with a small loudness bar chart, each clip shows its own waveform, and Loudest and Longest highlights sit on top. Chips switch between Episodes, Loudest and Longest.",
         "0.57" to "New option in Settings > Detection: ignore phone buzz and notification sounds. Clips that sound like a beep or ring, or start right after the phone vibrates, are rejected (kept 3 days for review).",
         "0.56.1" to "Fix: on battery the screen-off delay could stretch to almost an hour because the phone fell asleep during it, so recording started late. The delay is now exact.",
         "0.56" to "Old clips are deleted but the event records stay, so Stats and Trends keep their history. New \"Keep event data\" slider (up to forever); cleanup also runs when the app opens; nights whose records were deleted show \"No data\".",
