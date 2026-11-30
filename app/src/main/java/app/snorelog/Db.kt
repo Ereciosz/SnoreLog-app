@@ -232,6 +232,10 @@ class Settings(c: Context) {
         get() = p.getBoolean("ign", false)
         set(v) { p.edit().putBoolean("ign", v).apply() }
 
+    var alertsAsked: Boolean // the one-time question about ignoring buzz and notifications was shown
+        get() = p.getBoolean("nap", false)
+        set(v) { p.edit().putBoolean("nap", v).apply() }
+
     var dataKeep: Int // days the event records (Stats and Trends) are kept; 0 = forever, 1 = same as the clips
         get() = p.getInt("dk", 0)
         set(v) { p.edit().putInt("dk", v).apply() }

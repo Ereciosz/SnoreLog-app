@@ -652,6 +652,25 @@ class MainActivity : AppCompatActivity() {
             cleaned = true
             try { val d = Db(this); Settings(this).let { if (it.autoClean) d.purge(it.retention, it.dataKeep, 3) }; d.close() } catch (_: Throwable) { }
         }
+        // One-time question after the update, once the battery dialog is out of the way.
+        val st = Settings(this)
+        if (!st.alertsAsked && (ignoringBattery() || st.battNever)) {
+            st.alertsAsked = true
+            if (!(st.ignoreAlerts && NotifLog.granted(this))) h.postDelayed({ if (!isFinishing) askAlerts() }, 1200)
+        }
+    }
+
+    private fun askAlerts() {
+        val st = Settings(this)
+        if (st.ignoreAlerts) { notifAccessDialog(); return }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(L.t("Ignore phone buzz and notification sounds?"))
+            .setMessage(L.t("SnoreLog can drop clips caused by a phone vibration or a notification sound, so they are not counted as snoring. For notification sounds it needs notification access: Android will warn that apps with this access can read your notifications. SnoreLog only notes the time a notification that makes a sound arrives. It never reads, stores or sends their content. You can change this later in Settings > Detection."))
+            .setNegativeButton(L.t("No thanks"), null)
+            .setPositiveButton(L.t("Turn on")) { _, _ ->
+                st.ignoreAlerts = true
+                if (!NotifLog.granted(this)) try { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { toast("Cannot open the settings") }
+            }.show()
     }
     override fun onPause() {
         super.onPause()

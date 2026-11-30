@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.59.1" to "After updating, the app asks once whether to ignore phone buzz and notification sounds, and explains the notification access it needs before Android's permission screen opens.",
         "0.59" to "Phone buzz and notification filter: notifications are now detected through Android's notification access (asked with an explanation when you switch the option on) instead of guessing from sound. Only the arrival time is used, never the content.",
         "0.58" to "Events list redesigned: nearby events are grouped into episodes with a small loudness bar chart, each clip shows its own waveform, and Loudest and Longest highlights sit on top. Chips switch between Episodes, Loudest and Longest.",
         "0.57" to "New option in Settings > Detection: ignore phone buzz and notification sounds. Clips that sound like a beep or ring, or start right after the phone vibrates, are rejected (kept 3 days for review).",
