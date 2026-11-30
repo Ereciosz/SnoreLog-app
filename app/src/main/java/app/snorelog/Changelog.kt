@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.55.4" to "Fix: the status text next to the Arm button has more room and can use two lines.",
         "0.55.3" to "Fix: the bottom bar is slimmer, and a battery icon next to the status shows that \"Also record on battery\" is on.",
         "0.55.2" to "Fix: the Stats period no longer overwrites the screen-off delay (which crashed Settings > Schedule); all sliders and the delay are kept in range. Please re-check the delay in Settings > Schedule.",
         "0.55.1" to "Stats: the change vs the previous period is a small badge next to the score; the Armed/Not armed status moved next to the Arm button so it is always visible.",

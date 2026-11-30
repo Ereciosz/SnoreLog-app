@@ -337,3 +337,4 @@ Listening.	Nasłuchuje.
 Arm, then plug in.	Włącz i podłącz ładowarkę.
 Battery mode: no charger needed.	Tryb baterii: ładowarka niepotrzebna.
 Fix: the bottom bar is slimmer, and a battery icon next to the status shows that "Also record on battery" is on.	Poprawka: dolny pasek jest smuklejszy, a ikona baterii przy statusie pokazuje, że włączone jest „Nagrywaj także na baterii”.
+Fix: the status text next to the Arm button has more room and can use two lines.	Poprawka: tekst statusu obok przycisku uzbrajania ma więcej miejsca i może zajmować dwie linie.

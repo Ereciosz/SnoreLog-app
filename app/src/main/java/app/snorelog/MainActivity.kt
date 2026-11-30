@@ -308,8 +308,8 @@ class MainActivity : AppCompatActivity() {
         rejCard = card(rejHead, rejBody).apply { visibility = View.GONE }
         evHead = tv("", TITLE, clr(M.attr.colorPrimary)).apply { setPadding(0, dp(4), 0, dp(4)); setOnClickListener { evOpen = !evOpen; heads() } }
         // The status now sits left of the Arm button (always visible, same row height as the button).
-        statusTitle = tv("", M.style.TextAppearance_Material3_LabelLarge).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-        statusText = tv("", LABEL, sub).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        statusTitle = tv("", M.style.TextAppearance_Material3_LabelLarge).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f) }
+        statusText = tv("", LABEL, sub).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f); setLineSpacing(0f, 0.95f) }
         val nightPage = col(newCard, bannerCard, nav, card(top, loudBtn), card(sec("Timeline"), tl, tv("Bar height is loudness, opacity is the share of time spent snoring. Pinch to zoom, drag to pan, tap a bar to play it, double-tap to switch between the events and the whole night.", LABEL, clr(M.attr.colorOnSurfaceVariant)), pauseBox),
             playerCard, card(evHead, list), rejCard)
 
@@ -539,8 +539,8 @@ class MainActivity : AppCompatActivity() {
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(6), dp(16), dp(6))
-                addView(col(statusTitle, statusText).apply { gravity = Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = dp(12) })
-                addView(toggleBtn, LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(col(statusTitle, statusText).apply { gravity = Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0, WRAP, 3f).apply { marginEnd = dp(10) })
+                addView(toggleBtn, LinearLayout.LayoutParams(0, WRAP, 2f))
             }, LinearLayout.LayoutParams(MATCH, WRAP))
         }
         toggleBtn.strokeWidth = dp(2); toggleBtn.strokeColor = ColorStateList.valueOf(clr(M.attr.colorPrimary))
