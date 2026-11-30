@@ -351,3 +351,8 @@ Old clips are deleted but the event records stay, so Stats and Trends keep their
 Automatic cleanup	Automatyczne czyszczenie
 When off, nothing is deleted by itself and only "Clean up now" removes old clips.	Gdy wyłączone, nic nie jest usuwane automatycznie, a stare nagrania usuwa tylko „Wyczyść teraz”.
 Fix: on battery the screen-off delay could stretch to almost an hour because the phone fell asleep during it, so recording started late. The delay is now exact.	Poprawka: na baterii opóźnienie po wyłączeniu ekranu mogło wydłużyć się prawie do godziny, bo telefon zasypiał w tym czasie, więc nagrywanie startowało późno. Opóźnienie jest teraz dokładne.
+New option in Settings > Detection: ignore phone buzz and notification sounds. Clips that sound like a beep or ring, or start right after the phone vibrates, are rejected (kept 3 days for review).	Nowa opcja w Ustawienia > Wykrywanie: ignoruj wibracje telefonu i dźwięki powiadomień. Nagrania brzmiące jak sygnał lub dzwonek albo zaczynające się tuż po wibracji telefonu są odrzucane (przechowywane 3 dni do przeglądu).
+Ignore phone buzz and notification sounds	Ignoruj wibracje i dźwięki powiadomień
+Drops clips that sound like a notification or start right after the phone vibrates. Uses the motion sensor, a little more battery. Dropped clips can be reviewed for 3 days.	Odrzuca nagrania brzmiące jak powiadomienie lub zaczynające się tuż po wibracji telefonu. Używa czujnika ruchu, trochę więcej baterii. Odrzucone nagrania można przejrzeć przez 3 dni.
+~notification ([\d.]+)	powiadomienie $1
+vibration	wibracja

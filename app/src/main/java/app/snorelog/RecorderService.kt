@@ -38,6 +38,7 @@ class RecorderService : Service() {
         @Volatile var detail = ""        // why we are armed but not recording
     }
 
+    private val BUZZ_RMS = 0.5   // m/s2, RMS of sample-to-sample change over 100 ms
     @Volatile private var recStop = true
     @Volatile private var want = false
     private var thread: Thread? = null
@@ -77,6 +78,52 @@ class RecorderService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
 
     private val handler = Handler(Looper.getMainLooper())
+    // Phone buzz detection: the motion sensor shows a short, strong burst when the phone's own vibration motor runs.
+    private val buzzes = java.util.concurrent.ConcurrentLinkedQueue<Long>()
+    @Volatile private var ownVibeAt = 0L
+    private var accL: android.hardware.SensorEventListener? = null
+    private var accThread: android.os.HandlerThread? = null
+
+    private fun startBuzzWatch() {
+        stopBuzzWatch()
+        try {
+            val sm = getSystemService(android.hardware.SensorManager::class.java)
+            val acc = sm.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) ?: run { Diag.log(this, "no accelerometer"); return }
+            val th = android.os.HandlerThread("snore-acc").also { it.start() }
+            var px = 0f; var py = 0f; var pz = 0f; var have = false
+            var sum = 0.0; var cnt = 0; var win = 0L; var lastLog = 0L
+            val l = object : android.hardware.SensorEventListener {
+                override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+                override fun onSensorChanged(e: android.hardware.SensorEvent) {
+                    val x = e.values[0]; val y = e.values[1]; val z = e.values[2]
+                    if (have) { val dx = x - px; val dy = y - py; val dz = z - pz; sum += (dx * dx + dy * dy + dz * dz).toDouble(); cnt++ }
+                    px = x; py = y; pz = z; have = true
+                    if (win == 0L) win = e.timestamp
+                    if (e.timestamp - win >= 100_000_000L) {
+                        val rms = if (cnt > 0) kotlin.math.sqrt(sum / cnt) else 0.0
+                        val now = System.currentTimeMillis()
+                        if (rms >= BUZZ_RMS && now - ownVibeAt > 2000) {
+                            buzzes.add(now); while (buzzes.size > 30) buzzes.poll()
+                            if (now - lastLog > 5000) { lastLog = now; Diag.log(this@RecorderService, "phone vibration detected (%.2f m/s2)".format(Locale.US, rms)) }
+                        }
+                        sum = 0.0; cnt = 0; win = e.timestamp
+                    }
+                }
+            }
+            val h = Handler(th.looper)
+            // ~400 Hz needs the normal HIGH_SAMPLING_RATE_SENSORS permission; fall back to 200 Hz if the system refuses
+            val ok = try { sm.registerListener(l, acc, 2500, h) } catch (_: SecurityException) { false }
+            if (!ok) sm.registerListener(l, acc, 5000, h)
+            accL = l; accThread = th
+        } catch (t: Throwable) { Diag.log(this, "vibration watch failed: " + t.message) }
+    }
+
+    private fun stopBuzzWatch() {
+        try { accL?.let { getSystemService(android.hardware.SensorManager::class.java).unregisterListener(it) } } catch (_: Throwable) { }
+        try { accThread?.quitSafely() } catch (_: Throwable) { }
+        accL = null; accThread = null; buzzes.clear()
+    }
+
     private val delayedStart = Runnable { releaseDelayLock(); maybeRecord() }
 
     // On battery the CPU can deep-sleep with the screen off, and Handler timers do not count that time,
@@ -287,7 +334,7 @@ class RecorderService : Service() {
 
     override fun onDestroy() {
         Diag.log(this, "service onDestroy (clean stop)")
-        releaseDelayLock()
+        releaseDelayLock(); stopBuzzWatch()
         Watchdog.cancel(this)
         running = false
         want = false
@@ -398,6 +445,8 @@ class RecorderService : Service() {
         val lvRing = FloatArray(50); var lvRp = 0; var lvFill = 0
         val lvAct = ArrayList<Float>(700)
         var evThr = 0.0
+        val alertsOn = st.ignoreAlerts
+        var buzzRejected = 0
 
         fun save(p: Pend) { db.insert(p.ts, p.dur, p.peak, p.mean, p.file.absolutePath, p.cls, false, "", p.lv, p.thr); Widget.update(this) }
         fun reject(p: Pend, why: String) {
@@ -412,9 +461,13 @@ class RecorderService : Service() {
             val p = if (dur >= 800 && yam != null) yam.snoreProb(clip, clipLen).toDouble() else -1.0
             val aiMin = Settings(this).aiPct / 100f
             val fartOn = Settings(this).fart && yam != null && p >= 0 && yam.lastFart >= 0.35f && yam.lastFart > p
+            val alertSound = alertsOn && yam != null && p >= 0 && yam.lastAlert >= 0.35f && yam.lastAlert > p
+            val buzzed = alertsOn && buzzes.any { it in (evStart - 2000)..(evStart + 2000) }
             val why = when {
                 dur < 800 -> "short"
                 fartOn -> "fart %.2f".format(Locale.US, yam!!.lastFart)
+                alertSound -> "notification %.2f".format(Locale.US, yam!!.lastAlert)
+                buzzed -> { buzzRejected++; "vibration" }
                 yam != null && p < aiMin -> "AI %.2f".format(Locale.US, p)
                 else -> ""
             }
@@ -429,6 +482,7 @@ class RecorderService : Service() {
         }
 
         rec.startRecording()
+        if (alertsOn) startBuzzWatch()
         while (!recStop) {
             val r = rec.read(buf, 0, frame)
             if (r < 0) break
@@ -519,7 +573,7 @@ class RecorderService : Service() {
                 if (loud) loudFrames++
                 peak = max(peak, d); sum += d; n++
                 if (nudge && n == 150 && System.currentTimeMillis() - lastNudge > 300_000L) {
-                    lastNudge = System.currentTimeMillis()
+                    lastNudge = System.currentTimeMillis(); ownVibeAt = lastNudge
                     getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createOneShot(400, VibrationEffect.DEFAULT_AMPLITUDE))
                 }
                 quiet = if (d > thr - 3) 0 else quiet + 1
@@ -539,6 +593,7 @@ class RecorderService : Service() {
                 lvAct.clear(); lvFill = 0
             }
         }
+        if (alertsOn) { stopBuzzWatch(); Diag.log(this, "phone vibration: $buzzRejected clips rejected") }
         Diag.log(this, "loop exit (recStop=$recStop frames=$frames)")
         if (active) finish()
         db.endSession(sid, System.currentTimeMillis())
