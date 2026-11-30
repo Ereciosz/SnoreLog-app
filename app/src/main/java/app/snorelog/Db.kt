@@ -14,7 +14,10 @@ object Cfg {
 }
 
 data class Ev(val id: Long, val ts: Long, val durMs: Long, val peak: Double, val mean: Double, val path: String,
-              val cls: Double = -1.0, val rej: Boolean = false, val reason: String = "", val thr: Double = 0.0)
+              val cls: Double = -1.0, val rej: Boolean = false, val reason: String = "", val thr: Double = 0.0) {
+    /** False once the audio was cleaned up but the event record was kept for Stats and Trends. */
+    val hasClip get() = path.isNotEmpty()
+}
 
 class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 4) {
     override fun onCreate(d: SQLiteDatabase) {
@@ -103,13 +106,34 @@ class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 4) 
         return FloatArray(0)
     }
 
-    fun purge(days: Int, rejDays: Int = 3) {
+    /**
+     * Clips older than [clipDays] are deleted but their event records stay (path becomes empty), so Stats and Trends keep their history.
+     * Event records older than [dataDays] (never shorter than the clips; 0 = keep forever) are deleted too.
+     * Rejected clips that are not farts only live [rejDays] days.
+     */
+    fun purge(clipDays: Int, dataDays: Int, rejDays: Int = 3) {
         val now = System.currentTimeMillis()
-        val cond = "((rej=0 OR reason LIKE 'fart%') AND ts < ${now - days * 86_400_000L}) OR (rej=1 AND reason NOT LIKE 'fart%' AND ts < ${now - rejDays * 86_400_000L})"
-        readableDatabase.rawQuery("SELECT path FROM events WHERE $cond", null).use {
+        val day = 86_400_000L
+        val counted = "(rej=0 OR reason LIKE 'fart%')"
+        val rejCond = "rej=1 AND reason NOT LIKE 'fart%' AND ts < ${now - rejDays * day}"
+        readableDatabase.rawQuery("SELECT path FROM events WHERE $rejCond", null).use {
             while (it.moveToNext()) File(it.getString(0)).delete()
         }
-        writableDatabase.delete("events", cond, null)
+        writableDatabase.delete("events", rejCond, null)
+
+        val clipCond = "$counted AND ts < ${now - clipDays * day} AND path <> ''"
+        readableDatabase.rawQuery("SELECT path FROM events WHERE $clipCond", null).use {
+            while (it.moveToNext()) File(it.getString(0)).delete()
+        }
+        writableDatabase.execSQL("UPDATE events SET path='' WHERE $clipCond")
+
+        if (dataDays > 0) {
+            val cut = now - maxOf(dataDays, clipDays) * day
+            writableDatabase.delete("events", "$counted AND ts < $cut", null)
+            val st = Settings(ctx)
+            // Remember what is gone, so nights before it show "no data" instead of a fake clean score.
+            if (cut > st.dataFloor) st.dataFloor = cut
+        }
     }
 
     fun deleteEvents(ids: List<Long>) {
@@ -125,7 +149,7 @@ class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 4) 
     fun fixPaths(dir: String) {
         val d = writableDatabase
         val rows = ArrayList<Pair<Long, String>>()
-        d.rawQuery("SELECT id, path FROM events", null).use { c -> while (c.moveToNext()) rows.add(c.getLong(0) to c.getString(1)) }
+        d.rawQuery("SELECT id, path FROM events WHERE path <> ''", null).use { c -> while (c.moveToNext()) rows.add(c.getLong(0) to c.getString(1)) }
         d.beginTransaction()
         try {
             for ((id, path) in rows) d.execSQL("UPDATE events SET path=? WHERE id=?", arrayOf<Any>(dir + "/" + File(path).name, id))
@@ -196,9 +220,21 @@ class Settings(c: Context) {
         get() = p.getBoolean("kr", true)
         set(v) { p.edit().putBoolean("kr", v).apply() }
 
-    var retention: Int // days
+    var retention: Int // days the audio clips are kept
         get() = p.getInt("rt", 14)
         set(v) { p.edit().putInt("rt", v).apply() }
+
+    var dataKeep: Int // days the event records (Stats and Trends) are kept; 0 = forever, 1 = same as the clips
+        get() = p.getInt("dk", 0)
+        set(v) { p.edit().putInt("dk", v).apply() }
+
+    var dataFloor: Long // event records older than this were deleted (ms); nights before it have no data
+        get() = p.getLong("dfl", 0L)
+        set(v) { p.edit().putLong("dfl", v).apply() }
+
+    var floorInit: Boolean // the gap left by older versions was worked out once
+        get() = p.getBoolean("dfi", false)
+        set(v) { p.edit().putBoolean("dfi", v).apply() }
 
     var heatGuard: Boolean
         get() = p.getBoolean("hg", true)

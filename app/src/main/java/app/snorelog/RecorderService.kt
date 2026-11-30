@@ -346,7 +346,7 @@ class RecorderService : Service() {
             return
         }
         val db = Db(this)
-        db.purge(Settings(this).retention, 3)
+        Settings(this).let { db.purge(it.retention, it.dataKeep, 3) }
         val dir = File(getExternalFilesDir(null), "clips").also { it.mkdirs() }
 
         val st = Settings(this)

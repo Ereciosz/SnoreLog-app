@@ -15,6 +15,8 @@ object Night {
     fun keyOf(c: Calendar) = c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
     fun key(ts: Long) = keyOf(Calendar.getInstance().apply { timeInMillis = ts - 12 * 3600_000L })
     fun cal(key: Int): Calendar = Calendar.getInstance().apply { clear(); set(key / 10000, (key / 100) % 100 - 1, key % 100) }
+    /** Start of the night [key]: 12:00 on that date. */
+    fun startMs(key: Int): Long = cal(key).apply { set(Calendar.HOUR_OF_DAY, 12) }.timeInMillis
     fun heat(t: Double, base: Int): Int {
         val lo = if (Look.contrast) 190 else if (Look.oled) 110 else 70
         return Color.argb((lo + (255 - lo) * t.coerceIn(0.0, 1.0)).toInt(), Color.red(base), Color.green(base), Color.blue(base))

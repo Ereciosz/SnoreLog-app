@@ -171,7 +171,6 @@ SnoreLog is not a medical device and does not diagnose sleep apnea or any other 
 ~Stop recording below (\d+)% battery	Zatrzymaj nagrywanie poniżej $1% baterii
 ~Start immediately when the screen turns off	Zacznij od razu po wyłączeniu ekranu
 ~Start (\d+) min after the screen turns off	Zacznij $1 min po wyłączeniu ekranu
-~Delete clips and events after (\d+) days	Usuwaj nagrania i zdarzenia po $1 dniach
 ~Version (\S+) \(build (\d+)\)	Wersja $1 (kompilacja $2)
 ~Package (\S+)	Pakiet $1
 ~Kept: (\d+) clips, (.+)	Zachowane: $1 nagrań, $2
@@ -338,3 +337,14 @@ Arm, then plug in.	Włącz i podłącz ładowarkę.
 Battery mode: no charger needed.	Tryb baterii: ładowarka niepotrzebna.
 Fix: the bottom bar is slimmer, and a battery icon next to the status shows that "Also record on battery" is on.	Poprawka: dolny pasek jest smuklejszy, a ikona baterii przy statusie pokazuje, że włączone jest „Nagrywaj także na baterii”.
 Fix: the status text next to the Arm button has more room and can use two lines.	Poprawka: tekst statusu obok przycisku uzbrajania ma więcej miejsca i może zajmować dwie linie.
+~Keep audio clips for (\d+) days	Przechowuj nagrania audio przez $1 dni
+~Keep event data for (\d+) days	Przechowuj dane zdarzeń przez $1 dni
+Keep event data: forever	Przechowuj dane zdarzeń: bez limitu
+Keep event data: as long as the clips	Przechowuj dane zdarzeń: tak długo jak nagrania
+Old clips are deleted to save space, but the small event records stay for Stats and Trends (about 50 MB a year). Event data is never kept shorter than the clips.	Stare nagrania są usuwane, aby oszczędzać miejsce, ale małe rekordy zdarzeń zostają dla Statystyk i Trendów (ok. 50 MB rocznie). Dane zdarzeń nie są nigdy przechowywane krócej niż nagrania.
+~Event records: (\d+)	Rekordy zdarzeń: $1
+Clip deleted	Nagranie usunięte
+Clip deleted, the event data is kept	Nagranie usunięte, dane zdarzenia zostały
+No data	Brak danych
+Event records of this night were deleted	Rekordy zdarzeń z tej nocy zostały usunięte
+Old clips are deleted but the event records stay, so Stats and Trends keep their history. New "Keep event data" slider (up to forever); cleanup also runs when the app opens; nights whose records were deleted show "No data".	Nowość: stare nagrania są usuwane, ale rekordy zdarzeń zostają, więc Statystyki i Trendy zachowują historię. Nowy suwak „Dane zdarzeń” (do bez limitu); czyszczenie działa też przy otwarciu aplikacji; noce bez rekordów pokazują „Brak danych”.

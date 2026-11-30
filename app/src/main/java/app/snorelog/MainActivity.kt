@@ -388,7 +388,14 @@ class MainActivity : AppCompatActivity() {
         fun bText(v: Int) { boostLabel.text = "Playback boost: +$v dB" }
         bText(st.boostDb)
         val retLabel = tv("", BODY)
-        fun rText(v: Int) { retLabel.text = "Delete clips and events after $v days" }
+        val dataLabel = tv("", BODY)
+        val dataSteps = intArrayOf(1, 30, 60, 90, 180, 365, 0)
+        fun dText() {
+            val d = st.dataKeep
+            dataLabel.text = if (d == 0) "Keep event data: forever" else if (d == 1) "Keep event data: as long as the clips"
+                else "Keep event data for ${maxOf(d, st.retention)} days"
+        }
+        fun rText(v: Int) { retLabel.text = "Keep audio clips for $v days"; dText() }
         rText(st.retention)
         val disclaimer = tv("Pause detection is not a medical device. It marks silences of 10-90 s between loud breathing. If you or a partner notice choking or gasping, or you are very sleepy by day, see a doctor.", BODY, sub)
         val alarmSl = slider(5f, 60f, st.alarmLimit) { st.alarmLimit = it; lText(it) }
@@ -461,8 +468,10 @@ class MainActivity : AppCompatActivity() {
                 card(tv("The persistent notification keeps the service in the foreground, but the phone's battery manager can still stop it. Set Battery to Unrestricted for this app. After a reboot, arm again.", LABEL, sub))),
             page(card(storageTv,
                 retLabel, slider(1f, 30f, st.retention) { st.retention = it; rText(it) },
+                dataLabel, slider(0f, 6f, dataSteps.indexOf(st.dataKeep).let { if (it < 0) 6 else it }) { st.dataKeep = dataSteps[it]; dText() },
+                tv("Old clips are deleted to save space, but the small event records stay for Stats and Trends (about 50 MB a year). Event data is never kept shorter than the clips.", LABEL, sub),
                 switch("Keep rejected clips for review (3 days)", st.keepRej) { st.keepRej = it },
-                button("Clean up now", true) { val d = Db(this); d.purge(st.retention, 3); d.close(); refresh(); toast("Done") },
+                button("Clean up now", true) { val d = Db(this); d.purge(st.retention, st.dataKeep, 3); d.close(); refresh(); toast("Done") },
                 button("Delete rejected clips", true) { val d = Db(this); d.deleteRejected(); d.close(); refresh(); toast("Deleted") }),
                 card(
                     tv("Backup", TITLE),
@@ -627,7 +636,14 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    override fun onResume() { super.onResume(); tick.run(); playTick.run() }
+    private var cleaned = false
+    override fun onResume() {
+        super.onResume(); tick.run(); playTick.run()
+        if (!cleaned) { // clean up once per app start, not only when a recording starts
+            cleaned = true
+            try { val d = Db(this); Settings(this).let { d.purge(it.retention, it.dataKeep, 3) }; d.close() } catch (_: Throwable) { }
+        }
+    }
     override fun onPause() {
         super.onPause()
         h.removeCallbacks(tick); h.removeCallbacks(playTick)
@@ -692,6 +708,7 @@ class MainActivity : AppCompatActivity() {
     /** [follow]: scroll to the clip's row afterwards, if the user turned that on (not when the clip was tapped in the list). */
     private fun load(e: Ev, q: List<Ev> = listOf(e), follow: Boolean = true) {
         queue = q
+        if (!e.hasClip) { toast("Clip deleted, the event data is kept"); return }
         if (!File(e.path).exists()) { toast("Clip file is missing"); return }
         enhancer?.release(); enhancer = null
         player?.release(); player = null
@@ -1041,7 +1058,8 @@ class MainActivity : AppCompatActivity() {
         val all = db.all(); val tagsMap = db.allTags(); val pauseAll = db.pauses(); val sess = db.sessions(); val rejAll = db.rejected()
         db.close()
         fun mb(l: List<Ev>) = "%.1f MB".format(Locale.US, l.sumOf { File(it.path).length() } / 1e6)
-        storageTv.text = "Kept: ${all.size} clips, ${mb(all)}\nRejected: ${rejAll.size} clips, ${mb(rejAll)}"
+        val clips = all.filter { it.hasClip }
+        storageTv.text = "Kept: ${clips.size} clips, ${mb(clips)}\nEvent records: ${all.size}\nRejected: ${rejAll.size} clips, ${mb(rejAll)}"
         if (st.armed && !run) {
             val last = sess.maxOfOrNull { it.second }
             bannerText.text = "The system probably ended monitoring" + (if (last != null) " (last activity ${hmFmt.format(Date(last))})" else "") +
@@ -1049,18 +1067,26 @@ class MainActivity : AppCompatActivity() {
             bannerCard.visibility = View.VISIBLE
         } else bannerCard.visibility = View.GONE
 
+        if (!st.floorInit) { // older versions deleted event records with the clips: nights before the first record have no data
+            st.floorInit = true
+            val first = all.minOfOrNull { it.ts }
+            if (first != null) { val fl = Night.startMs(Night.key(first)); if (sess.any { it.first < fl }) st.dataFloor = maxOf(st.dataFloor, fl) }
+        }
+        val floor = st.dataFloor
+        val whole = { k: Int -> Night.startMs(k) >= floor } // false: event records of this night were deleted
         val byNight = all.groupBy { Night.key(it.ts) }
         val mins = byNight.mapValues { en -> en.value.sumOf { it.durMs } / 60000.0 }
 
         // Trends: minutes of snoring, or the sleep score of each night (same formula as the Night tab).
         val sessMin = sess.groupBy { Night.key(it.first) }.mapValues { e -> e.value.sumOf { it.second - it.first } / 60000.0 }
+        val byNightW = byNight.filterKeys(whole); val minsW = mins.filterKeys(whole); val sessMinW = sessMin.filterKeys(whole)
         fun scoreOf(k: Int): Double? {
-            val evs = byNight[k] ?: emptyList()
-            val sm = sessMin[k] ?: 0.0
+            val evs = byNightW[k] ?: emptyList()
+            val sm = sessMinW[k] ?: 0.0
             return if (evs.isEmpty() && sm < 30.0) null else Score.calc(evs, sm).score.toDouble()
         }
         val byScore = st.trendScore
-        val trend: Map<Int, Double> = if (byScore) (byNight.keys + sessMin.keys).mapNotNull { k -> scoreOf(k)?.let { k to it } }.toMap() else mins
+        val trend: Map<Int, Double> = if (byScore) (byNightW.keys + sessMinW.keys).mapNotNull { k -> scoreOf(k)?.let { k to it } }.toMap() else minsW
         trendTitle.text = L.t(if (byScore) "Last 14 nights - sleep score" else "Last 14 nights - minutes of snoring").uppercase()
         cal.fixedMax = if (byScore) 100.0 else 0.0; bars.fixedMax = cal.fixedMax
         cal.data = trend; cal.selected = selected; cal.invalidate()
@@ -1071,7 +1097,7 @@ class MainActivity : AppCompatActivity() {
             val k = Night.keyOf(c); k to (trend[k] ?: 0.0)
         }
         bars.selected = selected; bars.invalidate()
-        if (tab == 3) fillStats(st, byNight, sessMin, tagsMap, pauseAll)
+        if (tab == 3) fillStats(st, byNightW, sessMinW, tagsMap, pauseAll)
 
         navTitle.text = SimpleDateFormat("EEE d MMM", L.locale()).format(Night.cal(selected).time)
         val ev = (byNight[selected] ?: emptyList()).sortedBy { it.ts }
@@ -1080,17 +1106,17 @@ class MainActivity : AppCompatActivity() {
         if (ev.isEmpty()) {
             ring.score = -1
             loudClip = null; loudBtn.visibility = View.GONE
-            statsTv.text = "No snoring events\nrecorded this night"
+            statsTv.text = if (whole(selected)) "No snoring events\nrecorded this night" else "No data\nEvent records of this night were deleted"
         } else {
             val m = ev.sumOf { it.durMs } / 60000.0
             val peak = ev.maxOf { it.peak }
             val sc = Score.calc(ev, sess.filter { Night.key(it.first) == selected }.sumOf { it.second - it.first } / 60000.0)
             val score = sc.score
             lastScore = sc
-            val others = bars.nights.takeLast(7).filter { it.first != selected }.map { mins[it.first] ?: 0.0 }
+            val others = bars.nights.takeLast(7).filter { it.first != selected && whole(it.first) }.map { mins[it.first] ?: 0.0 }
             ring.score = score
-            val lc = ev.maxByOrNull { it.peak }!!
-            loudClip = lc; loudBtn.visibility = View.VISIBLE
+            val lc = ev.filter { it.hasClip }.maxByOrNull { it.peak }
+            loudClip = lc; loudBtn.visibility = if (lc != null) View.VISIBLE else View.GONE
             loudBtn.text = "Play loudest clip"
             statsTv.text = "${"%.1f".format(m)} min of snoring\n" +
                 "${ev.size} events, longest ${"%.0f".format(ev.maxOf { it.durMs } / 1000.0)} s\n" +
@@ -1139,9 +1165,9 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(indent), dp(12), 0, dp(12))
             setBackgroundResource(ripple.resourceId); tag = setOf(e.id)
             setOnClickListener { load(e, listOf(e), false) }
-            addView(col(tv(timeFmt.format(Date(e.ts)), TITLE), tv(scoreText(e), LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(col(tv(timeFmt.format(Date(e.ts)), TITLE), tv(listOfNotNull(if (e.hasClip) null else L.t("Clip deleted"), scoreText(e).ifEmpty { null }).joinToString("  |  "), LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(tv("${"%.1f".format(e.durMs / 1000.0)} s   ${"%.0f".format(e.peak)} dBFS", BODY, sub))
-            addView(tv("   >", TITLE, clr(M.attr.colorPrimary)))
+            addView(tv(if (e.hasClip) "   >" else "", TITLE, clr(M.attr.colorPrimary)))
         }
         groups.take(200).forEach { g ->
             if (g.size == 1) { list.addView(clipRow(g[0], 0)); return@forEach }
@@ -1151,7 +1177,7 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(12), 0, dp(12))
                 setBackgroundResource(ripple.resourceId); tag = g.map { it.id }.toSet()
-                setOnClickListener { load(g[0], g, false) }
+                setOnClickListener { val q = g.filter { it.hasClip }; if (q.isEmpty()) toast("Clip deleted, the event data is kept") else load(q[0], q, false) }
                 setOnLongClickListener { confirmDelete(g); true }
                 addView(col(tv(timeFmt.format(Date(g[0].ts)), TITLE), tv("${g.size} clips merged, tap to play all", LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
                 addView(tv("%d:%02d   %.0f dBFS".format(span / 60, span % 60, g.maxOf { it.peak }), BODY, sub))

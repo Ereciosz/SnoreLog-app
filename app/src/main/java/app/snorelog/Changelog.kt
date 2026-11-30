@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.56" to "Old clips are deleted but the event records stay, so Stats and Trends keep their history. New \"Keep event data\" slider (up to forever); cleanup also runs when the app opens; nights whose records were deleted show \"No data\".",
         "0.55.4" to "Fix: the status text next to the Arm button has more room and can use two lines.",
         "0.55.3" to "Fix: the bottom bar is slimmer, and a battery icon next to the status shows that \"Also record on battery\" is on.",
         "0.55.2" to "Fix: the Stats period no longer overwrites the screen-off delay (which crashed Settings > Schedule); all sliders and the delay are kept in range. Please re-check the delay in Settings > Schedule.",
