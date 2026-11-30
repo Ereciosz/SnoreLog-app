@@ -309,7 +309,7 @@ class MainActivity : AppCompatActivity() {
         evHead = tv("", TITLE, clr(M.attr.colorPrimary)).apply { setPadding(0, dp(4), 0, dp(4)); setOnClickListener { evOpen = !evOpen; heads() } }
         // The status now sits left of the Arm button (always visible, same row height as the button).
         statusTitle = tv("", M.style.TextAppearance_Material3_LabelLarge).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-        statusText = tv("", LABEL, sub).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
+        statusText = tv("", LABEL, sub).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         val nightPage = col(newCard, bannerCard, nav, card(top, loudBtn), card(sec("Timeline"), tl, tv("Bar height is loudness, opacity is the share of time spent snoring. Pinch to zoom, drag to pan, tap a bar to play it, double-tap to switch between the events and the whole night.", LABEL, clr(M.attr.colorOnSurfaceVariant)), pauseBox),
             playerCard, card(evHead, list), rejCard)
 
@@ -530,7 +530,7 @@ class MainActivity : AppCompatActivity() {
         val content = col(nightPage, trendsPage, settingsPage, statsPage).apply { setPadding(dp(16), dp(4), dp(16), dp(16)) }
         val scroll = ScrollView(this).apply { addView(content); isVerticalScrollBarEnabled = false }.also { pageScroll = it }
 
-        toggleBtn = button("Arm monitoring") { onToggle() }.apply { minHeight = dp(56); cornerRadius = dp(28) }
+        toggleBtn = button("Arm monitoring") { onToggle() }.apply { minHeight = dp(44); cornerRadius = dp(22) }
         fitText(toggleBtn)
         val actionBar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -538,7 +538,7 @@ class MainActivity : AppCompatActivity() {
             addView(View(this@MainActivity).apply { setBackgroundColor(clr(M.attr.colorOutlineVariant)) }, LinearLayout.LayoutParams(MATCH, dp(1)))
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), dp(10), dp(16), dp(10))
+                setPadding(dp(16), dp(6), dp(16), dp(6))
                 addView(col(statusTitle, statusText).apply { gravity = Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = dp(12) })
                 addView(toggleBtn, LinearLayout.LayoutParams(0, WRAP, 1f))
             }, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -551,6 +551,8 @@ class MainActivity : AppCompatActivity() {
             menu.add(Menu.NONE, 3, Menu.NONE, L.t("Stats")).setIcon(R.drawable.ic_stats)
             menu.add(Menu.NONE, 2, Menu.NONE, L.t("Settings")).setIcon(R.drawable.ic_settings)
             setOnItemSelectedListener { showTab(it.itemId); true }
+            // Slimmer bar than the Material default (80 dp).
+            minimumHeight = dp(56); itemPaddingTop = dp(6); itemPaddingBottom = dp(6); itemActiveIndicatorHeight = dp(28)
         }
 
         val root = LinearLayout(this).apply {
@@ -1016,8 +1018,12 @@ class MainActivity : AppCompatActivity() {
         val rec = RecorderService.recording
         toolbar.subtitle = if (rec) "Recording" else if (run) "Armed" else "Idle"
         statusTitle.text = if (rec) "Recording" else if (run) "Armed - not recording yet" else "Not armed"
-        statusText.text = if (rec) "Listening while charging." else if (run)
-            RecorderService.detail.ifEmpty { "Waiting for charger" } else "Tap Arm monitoring, then connect the charger."
+        val bm = st.batteryMode
+        statusText.text = if (rec) (if (bm) "Listening." else "Listening while charging.") else if (run)
+            RecorderService.detail.ifEmpty { "Waiting for charger" } else if (bm) "Battery mode: no charger needed." else "Arm, then plug in."
+        // Battery icon next to the status while "Also record on battery" is on, so it is not forgotten.
+        statusTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(if (bm) R.drawable.ic_battery else 0, 0, 0, 0)
+        statusTitle.compoundDrawablePadding = dp(6)
         toggleBtn.text = if (run) "Disarm" else "Arm monitoring"
         toggleBtn.backgroundTintList = ColorStateList.valueOf(clr(if (run) M.attr.colorSecondaryContainer else M.attr.colorPrimary))
         toggleBtn.setTextColor(clr(if (run) M.attr.colorOnSecondaryContainer else M.attr.colorOnPrimary))
