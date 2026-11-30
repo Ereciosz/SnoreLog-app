@@ -54,7 +54,7 @@ class RecorderService : Service() {
                 Intent.ACTION_POWER_CONNECTED -> maybeRecord()
                 Intent.ACTION_POWER_DISCONNECTED -> {
                     if (alarmAt > 0 && st.unplugMode == 1 && System.currentTimeMillis() >= alarmAt) { alarmStop.run(); return }
-                    handler.removeCallbacks(delayedStart)
+                    handler.removeCallbacks(delayedStart); releaseDelayLock()
                     if (!powerOk()) {
                         stopRecording()
                         if (st.unplugMode == 2) stopSelf()
@@ -62,10 +62,11 @@ class RecorderService : Service() {
                 }
                 Intent.ACTION_SCREEN_OFF -> if (st.screenOffOnly && powerOk()) {
                     handler.removeCallbacks(delayedStart)
+                    holdForDelay(st.screenDelay * 60_000L)
                     handler.postDelayed(delayedStart, st.screenDelay * 60_000L)
                 }
                 Intent.ACTION_SCREEN_ON -> if (st.screenOffOnly && !BedsideActivity.active) {
-                    handler.removeCallbacks(delayedStart)
+                    handler.removeCallbacks(delayedStart); releaseDelayLock()
                     stopRecording()
                     setNotif("SnoreLog armed", "Paused while the screen is on (screen-off-only is enabled)")
                 }
@@ -76,7 +77,19 @@ class RecorderService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
 
     private val handler = Handler(Looper.getMainLooper())
-    private val delayedStart = Runnable { maybeRecord() }
+    private val delayedStart = Runnable { releaseDelayLock(); maybeRecord() }
+
+    // On battery the CPU can deep-sleep with the screen off, and Handler timers do not count that time,
+    // so a 5 min delay stretched to almost an hour. Keep the CPU awake just for the delay.
+    private var delayWl: PowerManager.WakeLock? = null
+    private fun holdForDelay(ms: Long) {
+        releaseDelayLock()
+        if (ms <= 0) return
+        try {
+            delayWl = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "snorelog:delay").apply { acquire(ms + 30_000L) }
+        } catch (_: Throwable) { }
+    }
+    private fun releaseDelayLock() { try { delayWl?.takeIf { it.isHeld }?.release() } catch (_: Throwable) { }; delayWl = null }
 
     private var armedForSleep = false
     private val sleepMark = Runnable { armedForSleep = true; Diag.log(this, "screen off 10 min: sleep assumed") }
@@ -274,6 +287,7 @@ class RecorderService : Service() {
 
     override fun onDestroy() {
         Diag.log(this, "service onDestroy (clean stop)")
+        releaseDelayLock()
         Watchdog.cancel(this)
         running = false
         want = false
