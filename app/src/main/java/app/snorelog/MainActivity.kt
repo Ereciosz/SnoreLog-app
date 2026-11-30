@@ -467,6 +467,8 @@ class MainActivity : AppCompatActivity() {
                 tv("Optional, strongest protection: keeps the app visible all night with a black, dimmed screen. Uses a little battery on OLED. Long-press the screen to exit.", LABEL, sub)),
                 card(tv("The persistent notification keeps the service in the foreground, but the phone's battery manager can still stop it. Set Battery to Unrestricted for this app. After a reboot, arm again.", LABEL, sub))),
             page(card(storageTv,
+                switch("Automatic cleanup", st.autoClean) { st.autoClean = it },
+                tv("When off, nothing is deleted by itself and only \"Clean up now\" removes old clips.", LABEL, sub),
                 retLabel, slider(1f, 30f, st.retention) { st.retention = it; rText(it) },
                 dataLabel, slider(0f, 6f, dataSteps.indexOf(st.dataKeep).let { if (it < 0) 6 else it }) { st.dataKeep = dataSteps[it]; dText() },
                 tv("Old clips are deleted to save space, but the small event records stay for Stats and Trends (about 50 MB a year). Event data is never kept shorter than the clips.", LABEL, sub),
@@ -641,7 +643,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume(); tick.run(); playTick.run()
         if (!cleaned) { // clean up once per app start, not only when a recording starts
             cleaned = true
-            try { val d = Db(this); Settings(this).let { d.purge(it.retention, it.dataKeep, 3) }; d.close() } catch (_: Throwable) { }
+            try { val d = Db(this); Settings(this).let { if (it.autoClean) d.purge(it.retention, it.dataKeep, 3) }; d.close() } catch (_: Throwable) { }
         }
     }
     override fun onPause() {

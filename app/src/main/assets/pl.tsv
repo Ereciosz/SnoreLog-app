@@ -348,3 +348,5 @@ Clip deleted, the event data is kept	Nagranie usunięte, dane zdarzenia zostały
 No data	Brak danych
 Event records of this night were deleted	Rekordy zdarzeń z tej nocy zostały usunięte
 Old clips are deleted but the event records stay, so Stats and Trends keep their history. New "Keep event data" slider (up to forever); cleanup also runs when the app opens; nights whose records were deleted show "No data".	Nowość: stare nagrania są usuwane, ale rekordy zdarzeń zostają, więc Statystyki i Trendy zachowują historię. Nowy suwak „Dane zdarzeń” (do bez limitu); czyszczenie działa też przy otwarciu aplikacji; noce bez rekordów pokazują „Brak danych”.
+Automatic cleanup	Automatyczne czyszczenie
+When off, nothing is deleted by itself and only "Clean up now" removes old clips.	Gdy wyłączone, nic nie jest usuwane automatycznie, a stare nagrania usuwa tylko „Wyczyść teraz”.

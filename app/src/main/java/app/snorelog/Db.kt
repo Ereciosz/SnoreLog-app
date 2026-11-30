@@ -224,6 +224,10 @@ class Settings(c: Context) {
         get() = p.getInt("rt", 14)
         set(v) { p.edit().putInt("rt", v).apply() }
 
+    var autoClean: Boolean // delete old clips by itself (when the app opens and when a recording starts)
+        get() = p.getBoolean("acl", true)
+        set(v) { p.edit().putBoolean("acl", v).apply() }
+
     var dataKeep: Int // days the event records (Stats and Trends) are kept; 0 = forever, 1 = same as the clips
         get() = p.getInt("dk", 0)
         set(v) { p.edit().putInt("dk", v).apply() }
