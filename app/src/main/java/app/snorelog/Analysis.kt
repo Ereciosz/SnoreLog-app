@@ -14,9 +14,6 @@ class Yamnet(ctx: Context) {
     private var fartIdx = -1
     /** Highest "Fart" score over the windows of the last snoreProb call. */
     @Volatile var lastFart = 0f
-    private val alertIdx = ArrayList<Int>()
-    /** Highest score of any notification-like class (beep, ding, chime, ringtone, buzzer, vibration...) over the windows of the last snoreProb call. */
-    @Volatile var lastAlert = 0f
     val ok: Boolean get() = interp != null
 
     init {
@@ -31,8 +28,6 @@ class Yamnet(ctx: Context) {
                     ls.forEach { l ->
                         if (l.endsWith(",Snoring")) idx = l.substringBefore(',').toInt()
                         if (l.endsWith(",Fart")) fartIdx = l.substringBefore(',').toInt()
-                        val name = l.substringAfter(',').substringAfter(',').trim().trim('"')
-                        if (name in ALERTS) l.substringBefore(',').toIntOrNull()?.let { alertIdx.add(it) }
                     }
                 }
             } catch (e: Exception) { /* keep default index */ }
@@ -51,7 +46,6 @@ class Yamnet(ctx: Context) {
             val out = ByteBuffer.allocateDirect(outN * 4).order(ByteOrder.nativeOrder())
             var best = 0f
             var fb2 = 0f
-            var al = 0f
             var start = 0
             while (start == 0 || start + win <= len) {
                 inp.rewind()
@@ -62,19 +56,13 @@ class Yamnet(ctx: Context) {
                 val fb = out.asFloatBuffer()
                 best = max(best, fb.get(idx))
                 if (fartIdx in 0 until outN) fb2 = max(fb2, fb.get(fartIdx))
-                for (a in alertIdx) if (a in 0 until outN) al = max(al, fb.get(a))
                 start += win
             }
             lastFart = fb2
-            lastAlert = al
             best
         } catch (t: Throwable) { 1f }
     }
 
     fun close() { try { interp?.close() } catch (t: Throwable) {} }
 
-    private companion object {
-        val ALERTS = setOf("Bell", "Chime", "Ding-dong", "Alarm", "Telephone bell ringing", "Ringtone", "Alarm clock",
-            "Buzzer", "Beep, bleep", "Ding", "Vibration")
-    }
 }

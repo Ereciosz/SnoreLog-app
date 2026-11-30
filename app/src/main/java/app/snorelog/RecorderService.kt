@@ -461,12 +461,12 @@ class RecorderService : Service() {
             val p = if (dur >= 800 && yam != null) yam.snoreProb(clip, clipLen).toDouble() else -1.0
             val aiMin = Settings(this).aiPct / 100f
             val fartOn = Settings(this).fart && yam != null && p >= 0 && yam.lastFart >= 0.35f && yam.lastFart > p
-            val alertSound = alertsOn && yam != null && p >= 0 && yam.lastAlert >= 0.35f && yam.lastAlert > p
+            val notified = alertsOn && NotifLog.near(evStart)
             val buzzed = alertsOn && buzzes.any { it in (evStart - 2000)..(evStart + 2000) }
             val why = when {
                 dur < 800 -> "short"
                 fartOn -> "fart %.2f".format(Locale.US, yam!!.lastFart)
-                alertSound -> "notification %.2f".format(Locale.US, yam!!.lastAlert)
+                notified -> "notification"
                 buzzed -> { buzzRejected++; "vibration" }
                 yam != null && p < aiMin -> "AI %.2f".format(Locale.US, p)
                 else -> ""
