@@ -20,7 +20,7 @@ object Score {
 
     /** @param sessionMin minutes the microphone was recording this night (from sessions); 0 if unknown. */
     fun calc(events: List<Ev>, sessionMin: Double): Result {
-        val snoreMin = events.sumOf { it.durMs } / 60000.0
+        val snoreMin = events.sumOf { it.snoreMs } / 60000.0
         val rec = if (sessionMin >= 30.0 && sessionMin >= snoreMin) sessionMin else max(FALLBACK_REC_MIN, snoreMin)
         val pct = 100.0 * snoreMin / rec
         val peaks = events.map { it.peak }.sorted()

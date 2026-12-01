@@ -458,7 +458,7 @@ class MainActivity : AppCompatActivity() {
                 fold("Advanced",
                     marginLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(4f, 24f, st.margin) { st.margin = it; mText(it) },
                     gapLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(3f, 10f, st.mergeGap) { st.mergeGap = it; gText(it) },
-                    tv("Fewer, longer events: a new snore within this time continues the same event. 3 s keeps every burst separate. Merged events count the short pauses inside them as snoring time, so the score can read a little higher than with 3 s.", LABEL, sub),
+                    tv("Fewer, longer events: a new snore within this time continues the same event. 3 s keeps every burst separate. The score counts only the time the sound is loud, so merging does not change it.", LABEL, sub),
                     preLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(0f, 6f, st.preRoll) { st.preRoll = it; pText(it) },
                     tv("Keeps a little audio from before the trigger, so the start of a snore is not cut off. Uses a bit more storage.", LABEL, sub),
                     switch("Detect farts (for fun)", st.fart) { st.fart = it },
@@ -991,7 +991,7 @@ class MainActivity : AppCompatActivity() {
         for (e in evAll) {
             hc.timeInMillis = e.ts
             val hr = hc.get(Calendar.HOUR_OF_DAY)
-            perHour[if (hr >= 18) hr - 18 else if (hr <= 11) hr + 6 else 0] += e.durMs / 60000.0
+            perHour[if (hr >= 18) hr - 18 else if (hr <= 11) hr + 6 else 0] += e.snoreMs / 60000.0
         }
         val hourChart = ColumnsView(this).apply {
             labels = (0 until 18).map { ((it + 18) % 24).toString() }
@@ -1096,7 +1096,7 @@ class MainActivity : AppCompatActivity() {
         val floor = st.dataFloor
         val whole = { k: Int -> Night.startMs(k) >= floor } // false: event records of this night were deleted
         val byNight = all.groupBy { Night.key(it.ts) }
-        val mins = byNight.mapValues { en -> en.value.sumOf { it.durMs } / 60000.0 }
+        val mins = byNight.mapValues { en -> en.value.sumOf { it.snoreMs } / 60000.0 }
 
         // Trends: minutes of snoring, or the sleep score of each night (same formula as the Night tab).
         val sessMin = sess.groupBy { Night.key(it.first) }.mapValues { e -> e.value.sumOf { it.second - it.first } / 60000.0 }
@@ -1129,7 +1129,7 @@ class MainActivity : AppCompatActivity() {
             loudClip = null; loudBtn.visibility = View.GONE
             statsTv.text = if (whole(selected)) "No snoring events\nrecorded this night" else "No data\nEvent records of this night were deleted"
         } else {
-            val m = ev.sumOf { it.durMs } / 60000.0
+            val m = ev.sumOf { it.snoreMs } / 60000.0
             val peak = ev.maxOf { it.peak }
             val sc = Score.calc(ev, sess.filter { Night.key(it.first) == selected }.sumOf { it.second - it.first } / 60000.0)
             val score = sc.score
@@ -1373,8 +1373,8 @@ class MainActivity : AppCompatActivity() {
         fun nightDate(k: Int) = dayFmt.format(Night.cal(k).time)
 
         val fe = File(dir, "snore_events.csv")
-        fe.writeText("timestamp_iso,timestamp_ms,duration_s,peak_dbfs,mean_dbfs,ai_score\n" + all.joinToString("\n") {
-            "${iso.format(Date(it.ts))},${it.ts},${n1(it.durMs / 1000.0)},${n1(it.peak)},${n1(it.mean)},${"%.2f".format(Locale.US, it.cls)}"
+        fe.writeText("timestamp_iso,timestamp_ms,duration_s,peak_dbfs,mean_dbfs,ai_score,snoring_s\n" + all.joinToString("\n") {
+            "${iso.format(Date(it.ts))},${it.ts},${n1(it.durMs / 1000.0)},${n1(it.peak)},${n1(it.mean)},${"%.2f".format(Locale.US, it.cls)},${n1(it.snoreMs / 1000.0)}"
         })
 
         val fp = File(dir, "snore_pauses.csv")

@@ -53,7 +53,7 @@ object Widget {
         val ev = (byNight[key] ?: emptyList()).sortedBy { it.ts }
         val label = if (key == cur) "This night" else "Last night"
         if (ev.isEmpty()) return Data(status, run, "--", "No events yet", "No events")
-        val m = ev.sumOf { it.durMs } / 60000.0
+        val m = ev.sumOf { it.snoreMs } / 60000.0
         val peak = ev.maxOf { it.peak }
         val score = Score.calc(ev, sessions.filter { Night.key(it.first) == key }.sumOf { it.second - it.first } / 60000.0).score
         val hm = SimpleDateFormat("HH:mm", Locale.getDefault())

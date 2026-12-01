@@ -13,16 +13,18 @@ object Cfg {
 }
 
 data class Ev(val id: Long, val ts: Long, val durMs: Long, val peak: Double, val mean: Double, val path: String,
-              val cls: Double = -1.0, val rej: Boolean = false, val reason: String = "", val thr: Double = 0.0) {
+              val cls: Double = -1.0, val rej: Boolean = false, val reason: String = "", val thr: Double = 0.0, val actMs: Long = -1) {
+    /** Time actually spent snoring (frames above the trigger); old records without loudness data fall back to the full length. */
+    val snoreMs get() = if (actMs >= 0) minOf(actMs, durMs) else durMs
     /** False once the audio was cleaned up but the event record was kept for Stats and Trends. */
     val hasClip get() = path.isNotEmpty()
 }
 
-class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 4) {
+class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 5) {
     override fun onCreate(d: SQLiteDatabase) {
         d.execSQL("CREATE TABLE events(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, dur INTEGER, peak REAL, mean REAL, path TEXT, " +
             // band: legacy column, no longer written or read (SQLite cannot drop it cheaply)
-            "cls REAL DEFAULT -1, band REAL DEFAULT -1, rej INTEGER DEFAULT 0, reason TEXT DEFAULT '', lv TEXT DEFAULT '', thr REAL DEFAULT 0)")
+            "cls REAL DEFAULT -1, band REAL DEFAULT -1, rej INTEGER DEFAULT 0, reason TEXT DEFAULT '', lv TEXT DEFAULT '', thr REAL DEFAULT 0, act INTEGER DEFAULT -1)")
         mk(d)
     }
     override fun onUpgrade(d: SQLiteDatabase, o: Int, n: Int) {
@@ -31,6 +33,25 @@ class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 4) 
             "reason TEXT DEFAULT ''", "lv TEXT DEFAULT ''", "thr REAL DEFAULT 0").forEach {
             try { d.execSQL("ALTER TABLE events ADD COLUMN $it") } catch (t: Throwable) { }
         }
+        if (o < 5) {
+            try { d.execSQL("ALTER TABLE events ADD COLUMN act INTEGER DEFAULT -1") } catch (t: Throwable) { }
+            // one-time: snoring time of every existing event, from its stored loudness frames
+            try {
+                val rows = ArrayList<Pair<Long, Long>>()
+                d.rawQuery("SELECT id,lv,thr FROM events WHERE lv<>'' AND thr<>0", null).use {
+                    while (it.moveToNext()) { val a = actOf(it.getString(1) ?: "", it.getDouble(2)); if (a >= 0) rows.add(it.getLong(0) to a) }
+                }
+                for ((id, a) in rows) d.execSQL("UPDATE events SET act=? WHERE id=?", arrayOf<Any>(a, id))
+            } catch (t: Throwable) { }
+        }
+    }
+
+    /** Milliseconds of [lv] (tenths of dBFS per 100 ms frame) above the trigger level [thr]; -1 if it cannot be told. */
+    private fun actOf(lv: String, thr: Double): Long {
+        if (lv.isEmpty() || thr == 0.0) return -1
+        var n = 0L
+        for (t in lv.split(",")) { val v = t.toIntOrNull() ?: continue; if (v / 10.0 > thr) n++ }
+        return n * 100
     }
 
     private fun mk(d: SQLiteDatabase) {
@@ -78,15 +99,15 @@ class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 4) 
                cls: Double = -1.0, rej: Boolean = false, reason: String = "", lv: String = "", thr: Double = 0.0) {
         writableDatabase.insert("events", null, ContentValues().apply {
             put("ts", ts); put("dur", dur); put("peak", peak); put("mean", mean); put("path", path)
-            put("cls", cls); put("rej", if (rej) 1 else 0); put("reason", reason); put("lv", lv); put("thr", thr)
+            put("cls", cls); put("rej", if (rej) 1 else 0); put("reason", reason); put("lv", lv); put("thr", thr); put("act", actOf(lv, thr))
         })
     }
 
     private fun query(where: String): List<Ev> {
         val out = ArrayList<Ev>()
-        readableDatabase.rawQuery("SELECT id,ts,dur,peak,mean,path,cls,rej,reason,thr FROM events WHERE $where ORDER BY ts DESC", null).use {
+        readableDatabase.rawQuery("SELECT id,ts,dur,peak,mean,path,cls,rej,reason,thr,act FROM events WHERE $where ORDER BY ts DESC", null).use {
             while (it.moveToNext()) out.add(Ev(it.getLong(0), it.getLong(1), it.getLong(2), it.getDouble(3), it.getDouble(4), it.getString(5),
-                it.getDouble(6), it.getInt(7) == 1, it.getString(8) ?: "", it.getDouble(9)))
+                it.getDouble(6), it.getInt(7) == 1, it.getString(8) ?: "", it.getDouble(9), it.getLong(10)))
         }
         return out
     }
