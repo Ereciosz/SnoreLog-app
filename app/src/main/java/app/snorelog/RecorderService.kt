@@ -415,10 +415,12 @@ class RecorderService : Service() {
         val nudge = st.nudge
         val apnea = st.apnea
         val keepRej = st.keepRej
+        val quietEnd = st.mergeGap * 10 // frames of quiet that end an event
+        val preN = st.preRoll * sr / 2   // samples kept before the trigger
         val yam = Yamnet(this).takeIf { it.ok }
         val startedAt = System.currentTimeMillis()
         val sid = db.startSession(startedAt)
-        Diag.log(this, "session $sid: margin=$margin classifier=${yam != null} apnea=$apnea screenOffOnly=${st.screenOffOnly}")
+        Diag.log(this, "session $sid: margin=$margin mergeGap=${st.mergeGap}s preRoll=${st.preRoll / 2.0}s classifier=${yam != null} apnea=$apnea screenOffOnly=${st.screenOffOnly}")
 
         val buf = ShortArray(frame)
         val ringN = sr * 5
@@ -437,6 +439,7 @@ class RecorderService : Service() {
         var wav: AacWriter? = null
         var file: File? = null
         var evStart = 0L; var peak = -120.0; var sum = 0.0
+        var lastEnd = 0L
         var loudFrames = 0
         var lastNudge = 0L; var frames = 0
         var lastLoud = 0; var loudRecent = 0; var gapBefore = 0; var priorLoud = 0; var gapMarkFrame = 0
@@ -476,9 +479,10 @@ class RecorderService : Service() {
             val cur = Pend(evStart, dur, peak, sum / max(n, 1), f, p, sb.toString(), evThr)
             if (why.isNotEmpty()) reject(cur, why)
             else save(cur)
-            wav = null; active = false; hot = 0; filled = 0
+            lastEnd = System.currentTimeMillis()
+            wav = null; active = false; hot = 0
             quiet = 0; n = 0; clipLen = 0; loudFrames = 0
-            lvAct.clear(); lvFill = 0
+            lvAct.clear()
         }
 
         rec.startRecording()
@@ -551,22 +555,29 @@ class RecorderService : Service() {
                     }
                     gapBefore = 0
                     active = true
-                    evStart = System.currentTimeMillis() - (filled * 1000L / sr)
+                    val tot = min(filled, preN + hot * frame) // pre-roll plus the frames that triggered
+                    evStart = max(System.currentTimeMillis() - (tot * 1000L / sr), lastEnd)
                     file = File(dir, "snore_$evStart.m4a")
                     wav = AacWriter(file!!, sr).also { w ->
-                        if (filled < ringN) { w.write(ring, 0, filled); clipAdd(ring, 0, filled) }
+                        val a0 = (rp - tot + ringN) % ringN
+                        if (a0 + tot <= ringN) { w.write(ring, a0, tot); clipAdd(ring, a0, tot) }
                         else {
-                            w.write(ring, rp, ringN - rp); w.write(ring, 0, rp)
-                            clipAdd(ring, rp, ringN - rp); clipAdd(ring, 0, rp)
+                            val k = ringN - a0
+                            w.write(ring, a0, k); w.write(ring, 0, tot - k)
+                            clipAdd(ring, a0, k); clipAdd(ring, 0, tot - k)
                         }
                     }
                     loudFrames = hot
                     lvAct.clear()
-                    for (k in 0 until lvFill) lvAct.add(lvRing[(lvRp - lvFill + k + 100) % 50])
+                    val lk = min(lvFill, (tot + frame - 1) / frame)
+                    for (k in 0 until lk) lvAct.add(lvRing[(lvRp - lk + k + 100) % 50])
                     evThr = thr
                     peak = d; sum = d; n = 1
                 }
             } else {
+                for (i in 0 until r) { ring[rp] = buf[i]; rp = (rp + 1) % ringN }
+                lvRing[lvRp] = d.toFloat(); lvRp = (lvRp + 1) % 50; lvFill = min(50, lvFill + 1)
+                filled = min(ringN, filled + r)
                 wav!!.write(buf, 0, r)
                 lvAct.add(d.toFloat())
                 clipAdd(buf, 0, r)
@@ -577,7 +588,7 @@ class RecorderService : Service() {
                     getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createOneShot(400, VibrationEffect.DEFAULT_AMPLITUDE))
                 }
                 quiet = if (d > thr - 3) 0 else quiet + 1
-                if (quiet >= Cfg.END_QUIET_FRAMES || n >= Cfg.MAX_EVENT_FRAMES) {
+                if (quiet >= quietEnd || n >= Cfg.MAX_EVENT_FRAMES) {
                     if (n >= Cfg.MAX_EVENT_FRAMES) floor = d
                     finish()
                 }

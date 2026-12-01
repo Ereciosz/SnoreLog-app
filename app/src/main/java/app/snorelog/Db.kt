@@ -8,8 +8,7 @@ import java.io.File
 
 object Cfg {
     const val MAX_ZCR = 0.2         // crude filter: snores are low-frequency
-    const val END_QUIET_FRAMES = 30 // 3 s of quiet ends an event (100 ms frames)
-    const val MAX_EVENT_FRAMES = 600
+    const val MAX_EVENT_FRAMES = 1200 // 2 min
     const val SAMPLE_RATE = 16000
 }
 
@@ -171,6 +170,18 @@ class Settings(c: Context) {
     var margin: Int
         get() = p.getInt("m", 12)
         set(v) { p.edit().putInt("m", v).apply() }
+
+    var mergeGap: Int // seconds of quiet that end an event (3 = split as before, higher merges nearby bursts)
+        get() = p.getInt("mg", 6).coerceIn(3, 10)
+        set(v) { p.edit().putInt("mg", v).apply() }
+
+    var preRoll: Int // audio kept before the trigger, in half seconds (0 = off)
+        get() = p.getInt("pre", 2).coerceIn(0, 6)
+        set(v) { p.edit().putInt("pre", v).apply() }
+
+    var evView: Int // events list view: 0 Top 10, 1 Episodes, 2 Longest
+        get() = p.getInt("evv", 0).coerceIn(0, 2)
+        set(v) { p.edit().putInt("evv", v).apply() }
 
     var nudge: Boolean
         get() = p.getBoolean("n", false)

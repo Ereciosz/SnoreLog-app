@@ -361,3 +361,13 @@ Episodes	Epizody
 ~(\d+) events, ([\d.]+) min	$1 zdarzeń, $2 min
 ~Show (\d+) more	Pokaż jeszcze $1
 Removed the notification access again: Google Play Protect blocks installing apps that ask for it. Notification sounds are detected by the sound classifier again, and phone vibration by the motion sensor.	Ponownie usunięto dostęp do powiadomień: Google Play Protect blokuje instalację aplikacji, które o niego proszą. Dźwięki powiadomień są znów wykrywane klasyfikatorem dźwięku, a wibracje telefonu czujnikiem ruchu.
+Fewer events: bursts closer than 6 s are merged into one event (Settings > Detection > Advanced, 3 s = off). Clips start 1 s before the trigger so the first snore is not cut off (adjustable or off). The events list opens on a Top 10 loudest view, with Episodes and Longest next to it, and the header shows the episode count.	Mniej zdarzeń: wybuchy bliższe niż 6 s są łączone w jedno zdarzenie (Ustawienia > Wykrywanie > Zaawansowane, 3 s = wyłączone). Nagrania zaczynają się 1 s przed wyzwoleniem, więc początek chrapnięcia nie jest ucinany (regulowane lub wyłączone). Lista zdarzeń otwiera się na widoku Top 10 najgłośniejszych, obok są Epizody i Najdłuższe, a nagłówek pokazuje liczbę epizodów.
+Merge gap: off (3 s)	Łączenie: wyłączone (3 s)
+Fewer, longer events: a new snore within this time continues the same event. 3 s keeps every burst separate. Merged events count the short pauses inside them as snoring time, so the score can read a little higher than with 3 s.	Mniej, dłuższych zdarzeń: nowe chrapnięcie w tym czasie kontynuuje to samo zdarzenie. 3 s zachowuje każdy wybuch osobno. Połączone zdarzenia liczą krótkie przerwy w środku jako czas chrapania, więc wynik może być nieco wyższy niż przy 3 s.
+Pre-roll: off	Wyprzedzenie: wyłączone
+Keeps a little audio from before the trigger, so the start of a snore is not cut off. Uses a bit more storage.	Zachowuje trochę dźwięku sprzed wyzwolenia, aby początek chrapnięcia nie był ucięty. Zajmuje trochę więcej miejsca.
+Top 10	Top 10
+Show more	Pokaż więcej
+~Merge snoring bursts closer than (\d+) s into one event	Łącz wybuchy chrapania bliższe niż $1 s w jedno zdarzenie
+~Start each clip ([\d.]+) s before the trigger	Zacznij każde nagranie $1 s przed wyzwoleniem
+~EVENTS \((\d+), (\d+) episodes\)   (.)	ZDARZENIA ($1, $2 epizodów)   $3

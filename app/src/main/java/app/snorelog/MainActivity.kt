@@ -95,7 +95,9 @@ class MainActivity : AppCompatActivity() {
     private val expandedAll = HashSet<Long>()
     private val levelCache = HashMap<Long, FloatArray>()
     private val waves = HashMap<Long, WaveView>()
-    private var evFilter = 0 // 0 episodes, 1 loudest, 2 longest
+    private var evFilter = -1 // 0 Top 10, 1 episodes, 2 longest (loaded from settings)
+    private var topN = 10
+    private var epCount = 0
     private lateinit var aiLabel: TextView
     private lateinit var playerTitle: TextView
     private lateinit var playBtn: MaterialButton
@@ -363,6 +365,12 @@ class MainActivity : AppCompatActivity() {
         val marginLabel = tv("", BODY)
         fun mText(v: Int) { marginLabel.text = "Trigger: room noise + $v dB (lower = more sensitive)" }
         mText(st.margin)
+        val gapLabel = tv("", BODY)
+        fun gText(v: Int) { gapLabel.text = if (v <= 3) "Merge gap: off (3 s)" else "Merge snoring bursts closer than $v s into one event" }
+        gText(st.mergeGap)
+        val preLabel = tv("", BODY)
+        fun pText(v: Int) { preLabel.text = if (v == 0) "Pre-roll: off" else "Start each clip %.1f s before the trigger".format(Locale.US, v / 2.0) }
+        pText(st.preRoll)
         val alarmLabel = tv("", BODY).apply { setPadding(0, dp(12), 0, 0) }
         fun lText(v: Int) { alarmLabel.text = "I am up when the screen stays on for $v min" }
         lText(max(st.alarmLimit, 15))
@@ -449,6 +457,10 @@ class MainActivity : AppCompatActivity() {
                 tv("Playback boost: makes clips louder when played, so the phone volume does not have to be at maximum. Does not change the saved files. Very high values may distort loud snores.", LABEL, sub),
                 fold("Advanced",
                     marginLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(4f, 24f, st.margin) { st.margin = it; mText(it) },
+                    gapLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(3f, 10f, st.mergeGap) { st.mergeGap = it; gText(it) },
+                    tv("Fewer, longer events: a new snore within this time continues the same event. 3 s keeps every burst separate. Merged events count the short pauses inside them as snoring time, so the score can read a little higher than with 3 s.", LABEL, sub),
+                    preLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(0f, 6f, st.preRoll) { st.preRoll = it; pText(it) },
+                    tv("Keeps a little audio from before the trigger, so the start of a snore is not cut off. Uses a bit more storage.", LABEL, sub),
                     switch("Detect farts (for fun)", st.fart) { st.fart = it },
                     tv("Experimental. When the AI hears a fart more strongly than snoring, the clip is counted as a fart instead of snoring. Only sounds of 0.8 s or longer are checked. Fart clips are kept for the normal retention time.", LABEL, sub),
                     switch("Ignore phone buzz and notification sounds", st.ignoreAlerts) { st.ignoreAlerts = it },
@@ -784,7 +796,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun heads() {
-        evHead.text = "EVENTS ($evCount)   " + if (evOpen) "\u25B4" else "\u25BE"
+        evHead.text = "EVENTS ($evCount, $epCount episodes)   " + if (evOpen) "\u25B4" else "\u25BE"
         rejHead.text = "REJECTED BY FILTERS ($rejCount)   " + if (rejOpen) "\u25B4" else "\u25BE"
         list.visibility = if (evOpen) View.VISIBLE else View.GONE
         rejBody.visibility = if (rejOpen) View.VISIBLE else View.GONE
@@ -1198,13 +1210,14 @@ class MainActivity : AppCompatActivity() {
                 cornerRadius = dp(16).toFloat()
                 if (on) setColor(clr(M.attr.colorSecondaryContainer)) else setStroke(dp(1), clr(M.attr.colorOutlineVariant))
             }
-            setOnClickListener { evFilter = f; refresh() }
+            setOnClickListener { evFilter = f; Settings(this@MainActivity).evView = f; refresh() }
         }
+        if (evFilter < 0) evFilter = Settings(this).evView
         if (ev.isNotEmpty()) {
             val clips = ev.filter { it.hasClip }
             val loud = clips.maxByOrNull { it.peak }
             val long = clips.maxByOrNull { it.durMs }
-            if (loud != null && long != null) {
+            if (loud != null && long != null && evFilter == 1) {
                 fun hl(title: String, big: String, small: String, e: Ev) = col(tv(title, LABEL, sub), tv(big, TITLE), tv(small, LABEL, sub)).apply {
                     setPadding(dp(12), dp(8), dp(12), dp(8))
                     background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(clr(M.attr.colorSurfaceContainerHigh)) }
@@ -1216,14 +1229,18 @@ class MainActivity : AppCompatActivity() {
                 }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
             }
             list.addView(LinearLayout(this).apply {
-                addView(chip("Episodes", 0), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
-                addView(chip("Loudest", 1), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
+                addView(chip("Top 10", 0), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
+                addView(chip("Episodes", 1), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
                 addView(chip("Longest", 2), LinearLayout.LayoutParams(WRAP, WRAP))
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(4) })
         }
-        if (evFilter != 0) {
-            val flat = (if (evFilter == 1) ev.sortedByDescending { it.peak } else ev.sortedByDescending { it.durMs }).filter { it.hasClip }.take(30)
-            flat.forEach { list.addView(clipRow(it, 0)) }
+        if (evFilter != 1) {
+            val all = (if (evFilter == 0) ev.sortedByDescending { it.peak } else ev.sortedByDescending { it.durMs }).filter { it.hasClip }
+            val cap = if (evFilter == 0) topN else 30
+            all.take(cap).forEach { list.addView(clipRow(it, 0)) }
+            if (evFilter == 0 && all.size > cap) list.addView(tv("Show more", BODY, primary).apply {
+                setPadding(dp(4), dp(10), 0, dp(10)); setOnClickListener { topN += 10; refresh() }
+            })
         } else groups.take(200).forEach { g ->
             if (g.size == 1) { list.addView(clipRow(g[0], 0)); return@forEach }
             val key = g[0].id
@@ -1258,6 +1275,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         evCount = ev.size
+        epCount = groups.size
         rejList.removeAllViews()
         val rj = rejAll.filter { Night.key(it.ts) == selected }.sortedBy { it.ts }
         rejCount = rj.size
