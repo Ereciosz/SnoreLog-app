@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.60.1" to "Fix: switching between Top 10, Episodes and Longest, expanding episodes and Show more are instant now.",
         "0.60" to "Fewer events: bursts closer than 6 s are merged into one event (Settings > Detection > Advanced, 3 s = off). Clips start 1 s before the trigger so the first snore is not cut off (adjustable or off). The events list opens on a Top 10 loudest view, with Episodes and Longest next to it, and the header shows the episode count. Snoring minutes and the score now count only the time the sound was above the trigger level, so merging events does not inflate them (old nights are recalculated once, and read slightly lower). The events CSV has a new snoring_s column.",
         "0.59.2" to "Removed the notification access again: Google Play Protect blocks installing apps that ask for it. Notification sounds are detected by the sound classifier again, and phone vibration by the motion sensor.",
         "0.59.1" to "After updating, the app asks once whether to ignore phone buzz and notification sounds, and explains the notification access it needs before Android's permission screen opens.",

@@ -371,3 +371,4 @@ Show more	Pokaż więcej
 ~Merge snoring bursts closer than (\d+) s into one event	Łącz wybuchy chrapania bliższe niż $1 s w jedno zdarzenie
 ~Start each clip ([\d.]+) s before the trigger	Zacznij każde nagranie $1 s przed wyzwoleniem
 ~EVENTS \((\d+), (\d+) episodes\)   (.)	ZDARZENIA ($1, $2 epizodów)   $3
+Fix: switching between Top 10, Episodes and Longest, expanding episodes and Show more are instant now.	Poprawka: przełączanie między Top 10, Epizodami i Najdłuższymi, rozwijanie epizodów i Pokaż więcej działają teraz natychmiast.

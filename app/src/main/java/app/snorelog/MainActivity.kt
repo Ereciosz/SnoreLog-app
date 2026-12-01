@@ -1049,6 +1049,119 @@ class MainActivity : AppCompatActivity() {
         L.walk(statsBox)
     }
 
+    private var lastEv: List<Ev> = emptyList()
+
+    /** Rebuilds only the events list (chips, expanding, Show more), without recomputing the whole night. */
+    private fun buildList(ev: List<Ev>) {
+        list.removeAllViews()
+        if (ev.isEmpty()) list.addView(tv("-", BODY))
+        val ripple = TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+        rippleRes = ripple.resourceId
+        val sub = clr(M.attr.colorOnSurfaceVariant)
+        waves.clear()
+        val sorted = ev.sortedBy { it.ts }
+        val groups = ArrayList<ArrayList<Ev>>()
+        for (e in sorted) {
+            val g = groups.lastOrNull()
+            if (g != null && e.ts - (g.last().ts + g.last().durMs) <= 5 * 60_000) g.add(e) else groups.add(arrayListOf(e))
+        }
+        val primary = clr(M.attr.colorPrimary)
+        val dim = (sub and 0x00FFFFFF) or 0x80000000.toInt()
+        fun wave(data: FloatArray, w: Int, id: Long = -1L) = WaveView(this).apply {
+            this.data = data; on = primary; off = dim
+            if (id >= 0) waves[id] = this
+            layoutParams = LinearLayout.LayoutParams(w, dp(22)).apply { marginStart = dp(8); marginEnd = dp(8) }
+        }
+        fun lv(e: Ev) = levelCache.getOrPut(e.id) { val d = Db(this); val x = d.levels(e.id); d.close(); x }
+        fun clipRow(e: Ev, indent: Int) = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(indent), dp(8), 0, dp(8))
+            setBackgroundResource(ripple.resourceId); tag = setOf(e.id)
+            setOnClickListener { load(e, listOf(e), false) }
+            addView(col(tv(timeFmt.format(Date(e.ts)), BODY), tv(if (e.hasClip) "%.0f dBFS".format(e.peak) else L.t("Clip deleted"), LABEL, sub)), LinearLayout.LayoutParams(dp(72), WRAP))
+            if (e.hasClip) addView(wave(lv(e), 0, e.id).apply { layoutParams = LinearLayout.LayoutParams(0, dp(22), 1f).apply { marginStart = dp(8); marginEnd = dp(8) } })
+            else addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f))
+            addView(tv("%.0f s".format(e.durMs / 1000.0), BODY, sub))
+            addView(tv(if (e.hasClip) "  >" else "", TITLE, primary))
+        }
+        fun chip(t: String, f: Int) = TextView(this).apply {
+            text = t; setTextAppearance(LABEL); setPadding(dp(12), dp(6), dp(12), dp(6))
+            val on = evFilter == f
+            setTextColor(if (on) clr(M.attr.colorOnSecondaryContainer) else sub)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                if (on) setColor(clr(M.attr.colorSecondaryContainer)) else setStroke(dp(1), clr(M.attr.colorOutlineVariant))
+            }
+            setOnClickListener { evFilter = f; Settings(this@MainActivity).evView = f; buildList(lastEv) }
+        }
+        if (evFilter < 0) evFilter = Settings(this).evView
+        if (ev.isNotEmpty()) {
+            val clips = ev.filter { it.hasClip }
+            val loud = clips.maxByOrNull { it.peak }
+            val long = clips.maxByOrNull { it.durMs }
+            if (loud != null && long != null && evFilter == 1) {
+                fun hl(title: String, big: String, small: String, e: Ev) = col(tv(title, LABEL, sub), tv(big, TITLE), tv(small, LABEL, sub)).apply {
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
+                    background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(clr(M.attr.colorSurfaceContainerHigh)) }
+                    setOnClickListener { load(e, listOf(e), false) }
+                }
+                list.addView(LinearLayout(this).apply {
+                    addView(hl("Loudest", "%.0f dBFS".format(loud.peak), hmFmt.format(Date(loud.ts)) + ", " + "%.0f s".format(loud.durMs / 1000.0), loud), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = dp(4) })
+                    addView(hl("Longest", "%.0f s".format(long.durMs / 1000.0), hmFmt.format(Date(long.ts)) + ", " + "%.0f dBFS".format(long.peak), long), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(4) })
+                }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
+            }
+            list.addView(LinearLayout(this).apply {
+                addView(chip("Top 10", 0), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
+                addView(chip("Episodes", 1), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
+                addView(chip("Longest", 2), LinearLayout.LayoutParams(WRAP, WRAP))
+            }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(4) })
+        }
+        if (evFilter != 1) {
+            val all = (if (evFilter == 0) ev.sortedByDescending { it.peak } else ev.sortedByDescending { it.durMs }).filter { it.hasClip }
+            val cap = if (evFilter == 0) topN else 30
+            all.take(cap).forEach { list.addView(clipRow(it, 0)) }
+            if (evFilter == 0 && all.size > cap) list.addView(tv("Show more", BODY, primary).apply {
+                setPadding(dp(4), dp(10), 0, dp(10)); setOnClickListener { topN += 10; buildList(lastEv) }
+            })
+        } else groups.take(200).forEach { g ->
+            if (g.size == 1) { list.addView(clipRow(g[0], 0)); return@forEach }
+            val key = g[0].id
+            val open = key in openGroups
+            val end = g.last().ts + g.last().durMs
+            val mins = (end - g[0].ts) / 60000.0
+            val bars = FloatArray(24) { i ->
+                val a = i * g.size / 24; val b = maxOf(a + 1, (i + 1) * g.size / 24).coerceAtMost(g.size)
+                (a until b).maxOf { g[it].peak.toFloat() }
+            }
+            list.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(10))
+                setBackgroundResource(ripple.resourceId); tag = g.map { it.id }.toSet()
+                setOnClickListener { if (open) openGroups.remove(key) else openGroups.add(key); buildList(lastEv) }
+                setOnLongClickListener { confirmDelete(g); true }
+                addView(tv(if (open) "v  " else ">  ", TITLE, primary))
+                addView(col(tv(hmFmt.format(Date(g[0].ts))  + " - " + hmFmt.format(Date(end)), TITLE), tv("${g.size} events, ${"%.1f".format(Locale.US, mins)} min", LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(wave(bars, dp(90)))
+                addView(tv("%.0f".format(g.maxOf { it.peak }), BODY, sub))
+                addView(tv("  \u25B6", TITLE, primary).apply {
+                    setPadding(dp(8), dp(8), dp(4), dp(8))
+                    setOnClickListener { val q = g.filter { it.hasClip }; if (q.isEmpty()) toast("Clip deleted, the event data is kept") else load(q[0], q, false) }
+                })
+            })
+            if (open) {
+                val shown = if (key in expandedAll) g else g.take(40)
+                shown.forEach { list.addView(clipRow(it, 12)) }
+                if (shown.size < g.size) list.addView(tv("Show ${g.size - shown.size} more", BODY, primary).apply {
+                    setPadding(dp(12), dp(10), 0, dp(10)); setOnClickListener { expandedAll.add(key); buildList(lastEv) }
+                })
+            }
+        }
+
+        evCount = ev.size
+        epCount = groups.size
+        markPlaying()
+        heads()
+    }
+
     private fun refresh() {
         val tz = java.util.TimeZone.getDefault(); timeFmt.timeZone = tz; hmFmt.timeZone = tz
         val st = Settings(this)
@@ -1171,111 +1284,11 @@ class MainActivity : AppCompatActivity() {
         tagsNow = curTags
         tagBtn.text = if (curTags.isEmpty()) "" else curTags.size.toString()
         tagBtn.iconPadding = if (curTags.isEmpty()) 0 else dp(6)
-        list.removeAllViews()
-        if (ev.isEmpty()) list.addView(tv("-", BODY))
+        lastEv = ev
+        buildList(ev)
         val ripple = TypedValue()
         theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
-        rippleRes = ripple.resourceId
         val sub = clr(M.attr.colorOnSurfaceVariant)
-        waves.clear()
-        val sorted = ev.sortedBy { it.ts }
-        val groups = ArrayList<ArrayList<Ev>>()
-        for (e in sorted) {
-            val g = groups.lastOrNull()
-            if (g != null && e.ts - (g.last().ts + g.last().durMs) <= 5 * 60_000) g.add(e) else groups.add(arrayListOf(e))
-        }
-        val primary = clr(M.attr.colorPrimary)
-        val dim = (sub and 0x00FFFFFF) or 0x80000000.toInt()
-        fun wave(data: FloatArray, w: Int, id: Long = -1L) = WaveView(this).apply {
-            this.data = data; on = primary; off = dim
-            if (id >= 0) waves[id] = this
-            layoutParams = LinearLayout.LayoutParams(w, dp(22)).apply { marginStart = dp(8); marginEnd = dp(8) }
-        }
-        fun lv(e: Ev) = levelCache.getOrPut(e.id) { val d = Db(this); val x = d.levels(e.id); d.close(); x }
-        fun clipRow(e: Ev, indent: Int) = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(indent), dp(8), 0, dp(8))
-            setBackgroundResource(ripple.resourceId); tag = setOf(e.id)
-            setOnClickListener { load(e, listOf(e), false) }
-            addView(col(tv(timeFmt.format(Date(e.ts)), BODY), tv(if (e.hasClip) "%.0f dBFS".format(e.peak) else L.t("Clip deleted"), LABEL, sub)), LinearLayout.LayoutParams(dp(72), WRAP))
-            if (e.hasClip) addView(wave(lv(e), 0, e.id).apply { layoutParams = LinearLayout.LayoutParams(0, dp(22), 1f).apply { marginStart = dp(8); marginEnd = dp(8) } })
-            else addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f))
-            addView(tv("%.0f s".format(e.durMs / 1000.0), BODY, sub))
-            addView(tv(if (e.hasClip) "  >" else "", TITLE, primary))
-        }
-        fun chip(t: String, f: Int) = TextView(this).apply {
-            text = t; setTextAppearance(LABEL); setPadding(dp(12), dp(6), dp(12), dp(6))
-            val on = evFilter == f
-            setTextColor(if (on) clr(M.attr.colorOnSecondaryContainer) else sub)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                if (on) setColor(clr(M.attr.colorSecondaryContainer)) else setStroke(dp(1), clr(M.attr.colorOutlineVariant))
-            }
-            setOnClickListener { evFilter = f; Settings(this@MainActivity).evView = f; refresh() }
-        }
-        if (evFilter < 0) evFilter = Settings(this).evView
-        if (ev.isNotEmpty()) {
-            val clips = ev.filter { it.hasClip }
-            val loud = clips.maxByOrNull { it.peak }
-            val long = clips.maxByOrNull { it.durMs }
-            if (loud != null && long != null && evFilter == 1) {
-                fun hl(title: String, big: String, small: String, e: Ev) = col(tv(title, LABEL, sub), tv(big, TITLE), tv(small, LABEL, sub)).apply {
-                    setPadding(dp(12), dp(8), dp(12), dp(8))
-                    background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(clr(M.attr.colorSurfaceContainerHigh)) }
-                    setOnClickListener { load(e, listOf(e), false) }
-                }
-                list.addView(LinearLayout(this).apply {
-                    addView(hl("Loudest", "%.0f dBFS".format(loud.peak), hmFmt.format(Date(loud.ts)) + ", " + "%.0f s".format(loud.durMs / 1000.0), loud), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = dp(4) })
-                    addView(hl("Longest", "%.0f s".format(long.durMs / 1000.0), hmFmt.format(Date(long.ts)) + ", " + "%.0f dBFS".format(long.peak), long), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(4) })
-                }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
-            }
-            list.addView(LinearLayout(this).apply {
-                addView(chip("Top 10", 0), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
-                addView(chip("Episodes", 1), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
-                addView(chip("Longest", 2), LinearLayout.LayoutParams(WRAP, WRAP))
-            }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(4) })
-        }
-        if (evFilter != 1) {
-            val all = (if (evFilter == 0) ev.sortedByDescending { it.peak } else ev.sortedByDescending { it.durMs }).filter { it.hasClip }
-            val cap = if (evFilter == 0) topN else 30
-            all.take(cap).forEach { list.addView(clipRow(it, 0)) }
-            if (evFilter == 0 && all.size > cap) list.addView(tv("Show more", BODY, primary).apply {
-                setPadding(dp(4), dp(10), 0, dp(10)); setOnClickListener { topN += 10; refresh() }
-            })
-        } else groups.take(200).forEach { g ->
-            if (g.size == 1) { list.addView(clipRow(g[0], 0)); return@forEach }
-            val key = g[0].id
-            val open = key in openGroups
-            val end = g.last().ts + g.last().durMs
-            val mins = (end - g[0].ts) / 60000.0
-            val bars = FloatArray(24) { i ->
-                val a = i * g.size / 24; val b = maxOf(a + 1, (i + 1) * g.size / 24).coerceAtMost(g.size)
-                (a until b).maxOf { g[it].peak.toFloat() }
-            }
-            list.addView(LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(10))
-                setBackgroundResource(ripple.resourceId); tag = g.map { it.id }.toSet()
-                setOnClickListener { if (open) openGroups.remove(key) else openGroups.add(key); refresh() }
-                setOnLongClickListener { confirmDelete(g); true }
-                addView(tv(if (open) "v  " else ">  ", TITLE, primary))
-                addView(col(tv(hmFmt.format(Date(g[0].ts))  + " - " + hmFmt.format(Date(end)), TITLE), tv("${g.size} events, ${"%.1f".format(Locale.US, mins)} min", LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
-                addView(wave(bars, dp(90)))
-                addView(tv("%.0f".format(g.maxOf { it.peak }), BODY, sub))
-                addView(tv("  \u25B6", TITLE, primary).apply {
-                    setPadding(dp(8), dp(8), dp(4), dp(8))
-                    setOnClickListener { val q = g.filter { it.hasClip }; if (q.isEmpty()) toast("Clip deleted, the event data is kept") else load(q[0], q, false) }
-                })
-            })
-            if (open) {
-                val shown = if (key in expandedAll) g else g.take(40)
-                shown.forEach { list.addView(clipRow(it, 12)) }
-                if (shown.size < g.size) list.addView(tv("Show ${g.size - shown.size} more", BODY, primary).apply {
-                    setPadding(dp(12), dp(10), 0, dp(10)); setOnClickListener { expandedAll.add(key); refresh() }
-                })
-            }
-        }
-
-        evCount = ev.size
-        epCount = groups.size
         rejList.removeAllViews()
         val rj = rejAll.filter { Night.key(it.ts) == selected }.sortedBy { it.ts }
         rejCount = rj.size
