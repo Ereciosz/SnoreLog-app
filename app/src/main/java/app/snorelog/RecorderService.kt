@@ -415,12 +415,13 @@ class RecorderService : Service() {
         val nudge = st.nudge
         val apnea = st.apnea
         val keepRej = st.keepRej
+        val bitRate = intArrayOf(16000, 12000, 8000)[st.audioQ]
         val quietEnd = st.mergeGap * 10 // frames of quiet that end an event
         val preN = st.preRoll * sr / 2   // samples kept before the trigger
         val yam = Yamnet(this).takeIf { it.ok }
         val startedAt = System.currentTimeMillis()
         val sid = db.startSession(startedAt)
-        Diag.log(this, "session $sid: margin=$margin mergeGap=${st.mergeGap}s preRoll=${st.preRoll / 2.0}s classifier=${yam != null} apnea=$apnea screenOffOnly=${st.screenOffOnly}")
+        Diag.log(this, "session $sid: margin=$margin quality=${bitRate / 1000}kbps mergeGap=${st.mergeGap}s preRoll=${st.preRoll / 2.0}s classifier=${yam != null} apnea=$apnea screenOffOnly=${st.screenOffOnly}")
 
         val buf = ShortArray(frame)
         val ringN = sr * 5
@@ -558,7 +559,7 @@ class RecorderService : Service() {
                     val tot = min(filled, preN + hot * frame) // pre-roll plus the frames that triggered
                     evStart = max(System.currentTimeMillis() - (tot * 1000L / sr), lastEnd)
                     file = File(dir, "snore_$evStart.m4a")
-                    wav = AacWriter(file!!, sr).also { w ->
+                    wav = AacWriter(file!!, sr, bitRate).also { w ->
                         val a0 = (rp - tot + ringN) % ringN
                         if (a0 + tot <= ringN) { w.write(ring, a0, tot); clipAdd(ring, a0, tot) }
                         else {

@@ -372,3 +372,8 @@ Show more	Pokaż więcej
 ~Start each clip ([\d.]+) s before the trigger	Zacznij każde nagranie $1 s przed wyzwoleniem
 ~EVENTS \((\d+), (\d+) episodes\)   (.)	ZDARZENIA ($1, $2 epizodów)   $3
 Fix: switching between Top 10, Episodes and Longest, expanding episodes and Show more are instant now.	Poprawka: przełączanie między Top 10, Epizodami i Najdłuższymi, rozwijanie epizodów i Pokaż więcej działają teraz natychmiast.
+New Clip quality setting (Settings > Storage): Normal, Small or Tiny, for smaller audio files.	Nowe ustawienie Jakość nagrań (Ustawienia > Pamięć): Normalna, Mała lub Minimalna, dla mniejszych plików audio.
+Clip quality: Normal (16 kbps)	Jakość nagrań: Normalna (16 kbps)
+Clip quality: Small (12 kbps)	Jakość nagrań: Mała (12 kbps)
+Clip quality: Tiny (8 kbps)	Jakość nagrań: Minimalna (8 kbps)
+Smaller files, duller sound. Applies to new recordings.	Mniejsze pliki, bardziej głuchy dźwięk. Dotyczy nowych nagrań.

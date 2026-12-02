@@ -408,6 +408,9 @@ class MainActivity : AppCompatActivity() {
             dataLabel.text = if (d == 0) "Keep event data: forever" else if (d == 1) "Keep event data: as long as the clips"
                 else "Keep event data for ${maxOf(d, st.retention)} days"
         }
+        val qualLabel = tv("", BODY)
+        fun qText(v: Int) { qualLabel.text = "Clip quality: " + arrayOf("Normal (16 kbps)", "Small (12 kbps)", "Tiny (8 kbps)")[v] }
+        qText(st.audioQ)
         fun rText(v: Int) { retLabel.text = "Keep audio clips for $v days"; dText() }
         rText(st.retention)
         val disclaimer = tv("Pause detection is not a medical device. It marks silences of 10-90 s between loud breathing. If you or a partner notice choking or gasping, or you are very sleepy by day, see a doctor.", BODY, sub)
@@ -489,6 +492,8 @@ class MainActivity : AppCompatActivity() {
                 switch("Automatic cleanup", st.autoClean) { st.autoClean = it },
                 tv("When off, nothing is deleted by itself and only \"Clean up now\" removes old clips.", LABEL, sub),
                 retLabel, slider(1f, 30f, st.retention) { st.retention = it; rText(it) },
+                qualLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(0f, 2f, st.audioQ) { st.audioQ = it; qText(it) },
+                tv("Smaller files, duller sound. Applies to new recordings.", LABEL, sub),
                 dataLabel, slider(0f, 6f, dataSteps.indexOf(st.dataKeep).let { if (it < 0) 6 else it }) { st.dataKeep = dataSteps[it]; dText() },
                 tv("Old clips are deleted to save space, but the small event records stay for Stats and Trends (about 50 MB a year). Event data is never kept shorter than the clips.", LABEL, sub),
                 switch("Keep rejected clips for review (3 days)", st.keepRej) { st.keepRej = it },

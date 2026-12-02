@@ -8,8 +8,8 @@ import java.io.File
 import java.nio.ByteOrder
 import kotlin.math.min
 
-/** Hardware AAC-LC encoder (24 kbps mono) -> .m4a. Same write()/close() API the service used for WAV. */
-class AacWriter(f: File, private val sr: Int) {
+/** Hardware AAC-LC encoder (mono, 8-16 kbps) -> .m4a. Same write()/close() API the service used for WAV. */
+class AacWriter(f: File, private val sr: Int, bitRate: Int = 16000) {
     private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
     private val muxer = MediaMuxer(f.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     private val info = MediaCodec.BufferInfo()
@@ -20,7 +20,7 @@ class AacWriter(f: File, private val sr: Int) {
     init {
         val fmt = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sr, 1).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-            setInteger(MediaFormat.KEY_BIT_RATE, 16000)
+            setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
         }
         codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)

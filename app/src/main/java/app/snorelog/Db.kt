@@ -200,6 +200,10 @@ class Settings(c: Context) {
         get() = p.getInt("pre", 2).coerceIn(0, 6)
         set(v) { p.edit().putInt("pre", v).apply() }
 
+    var audioQ: Int // clip quality: 0 Normal (16 kbps), 1 Small (12 kbps), 2 Tiny (8 kbps)
+        get() = p.getInt("aq", 0).coerceIn(0, 2)
+        set(v) { p.edit().putInt("aq", v).apply() }
+
     var evView: Int // events list view: 0 Top 10, 1 Episodes, 2 Longest
         get() = p.getInt("evv", 0).coerceIn(0, 2)
         set(v) { p.edit().putInt("evv", v).apply() }
