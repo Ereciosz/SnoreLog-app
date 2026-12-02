@@ -377,3 +377,17 @@ Clip quality: Normal (16 kbps)	Jakość nagrań: Normalna (16 kbps)
 Clip quality: Small (12 kbps)	Jakość nagrań: Mała (12 kbps)
 Clip quality: Tiny (8 kbps)	Jakość nagrań: Minimalna (8 kbps)
 Smaller files, duller sound. Applies to new recordings.	Mniejsze pliki, bardziej głuchy dźwięk. Dotyczy nowych nagrań.
+Pinch to zoom, tap a bar to play it.	Ściśnij, by powiększyć, dotknij słupka, by odtworzyć.
+Starts counting from your next alarm.	Zaczyna liczyć od najbliższego budzika.
+Experimental. Records without a charger, costs battery.	Eksperymentalne. Nagrywa bez ładowarki, zużywa baterię.
+Higher drops more noise, maybe some real snoring.	Wyżej odrzuca więcej szumu, może też trochę prawdziwego chrapania.
+Joins nearby snores into one event.	Łączy bliskie chrapnięcia w jedno zdarzenie.
+Keeps audio from before the trigger.	Zachowuje dźwięk sprzed wyzwolenia.
+Experimental, for fun. Fart clips are kept like normal clips.	Eksperymentalne, dla zabawy. Nagrania pierdnięć są przechowywane jak zwykłe.
+Drops clips caused by phone vibration or notification sounds.	Odrzuca nagrania wywołane wibracją telefonu lub dźwiękami powiadomień.
+On-device AI checks each event and drops non-snoring.	Sztuczna inteligencja na urządzeniu sprawdza każde zdarzenie i odrzuca niechrapanie.
+Pauses on severe overheating, resumes after cooling.	Wstrzymuje przy silnym przegrzaniu, wznawia po ostygnięciu.
+Warns you if monitoring stopped.	Ostrzega, jeśli nasłuch się zatrzymał.
+Old clips are deleted, event records stay for Stats.	Stare nagrania są usuwane, zapisy zdarzeń zostają dla Statystyk.
+Saves everything to one ZIP. Restoring replaces all data.	Zapisuje wszystko w jednym pliku ZIP. Przywrócenie zastępuje wszystkie dane.
+Settings descriptions are much shorter; a few obvious ones were removed.	Opisy w ustawieniach są znacznie krótsze; kilka oczywistych usunięto.

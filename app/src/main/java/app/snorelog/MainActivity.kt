@@ -317,7 +317,7 @@ class MainActivity : AppCompatActivity() {
         // The status now sits left of the Arm button (always visible, same row height as the button).
         statusTitle = tv("", M.style.TextAppearance_Material3_LabelLarge).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f) }
         statusText = tv("", LABEL, sub).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f); setLineSpacing(0f, 0.95f) }
-        val nightPage = col(newCard, bannerCard, nav, card(top, loudBtn), card(sec("Timeline"), tl, tv("Bar height is loudness, opacity is the share of time spent snoring. Pinch to zoom, drag to pan, tap a bar to play it, double-tap to switch between the events and the whole night.", LABEL, clr(M.attr.colorOnSurfaceVariant)), pauseBox),
+        val nightPage = col(newCard, bannerCard, nav, card(top, loudBtn), card(sec("Timeline"), tl, tv("Pinch to zoom, tap a bar to play it.", LABEL, clr(M.attr.colorOnSurfaceVariant)), pauseBox),
             playerCard, card(evHead, list), rejCard)
 
         // ---- Trends page
@@ -428,11 +428,10 @@ class MainActivity : AppCompatActivity() {
                 switch("Dynamic colours (Android 12+)", st.dynamic) { st.dynamic = it; recreate() }.apply { isEnabled = !st.contrast },
                 tv("Accent colour (used when dynamic colours are off)", BODY).apply { setPadding(0, dp(8), 0, dp(4)) },
                 toggleGroup(ACCENTS, st.accent) { st.accent = it; recreate() },
-                switch("Scroll to the playing event", st.scrollToEvent) { st.scrollToEvent = it }.apply { setPadding(0, dp(16), 0, dp(2)) },
-                tv("When a clip starts from the timeline or the loudest-clip button, the page scrolls to its row in the Events list. Tapping a row in the list never scrolls.", LABEL, sub))),
+                switch("Scroll to the playing event", st.scrollToEvent) { st.scrollToEvent = it }.apply { setPadding(0, dp(16), 0, dp(2)) },)),
             page(card(
                 gated("Disarm when I get up", st.alarmOn, { st.alarmOn = it },
-                    tv("Counts from your next Clock alarm (within 14 h of arming). A snooze keeps it armed. With no alarm set, it starts counting once the screen has been off for 10 min (fixed, separate from the recording delay below).", LABEL, sub),
+                    tv("Starts counting from your next alarm.", LABEL, sub),
                     alarmLabel, alarmSl,
                     tv("A ringing alarm keeps the screen on, so use 15 min or more.", LABEL, sub)),
                 tv("When I unplug the phone", BODY).apply { setPadding(0, dp(12), 0, dp(4)) },
@@ -443,7 +442,7 @@ class MainActivity : AppCompatActivity() {
                     delayLabel, slider(0f, 10f, st.screenDelay) { st.screenDelay = it; dText(it) }),
                 fold("Advanced",
                     gated("Also record on battery", st.batteryMode, { st.batteryMode = it },
-                        tv("Experimental. Lets it record without a charger. Costs battery (my estimate: a few percent per night, not yet measured on your phone) and the system is more likely to stop the app. It stops at the limit below and resumes when you plug in.", LABEL, sub),
+                        tv("Experimental. Records without a charger, costs battery.", LABEL, sub),
                         floorLabel, slider(10f, 60f, st.batteryFloor) { st.batteryFloor = it; fText(it) }),
                     tv("Battery mode keeps recording after an unplug until the battery floor.", LABEL, sub)))),
             page(card(
@@ -453,34 +452,31 @@ class MainActivity : AppCompatActivity() {
                 button("Open sound settings", true) { openSoundSettings() }),
                 card(
                 button("Test mode (live meter)", true) { startActivity(Intent(this, LiveActivity::class.java)) },
-                tv("Shows loudness, trigger level and AI score live, so you can tune sensitivity by day.", LABEL, sub),
                 aiLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(5f, 90f, st.aiPct) { st.aiPct = it; iText(it) },
-                tv("Keeps an event only if its AI snoring score is at or above this. Higher drops more noise (and maybe some real snoring). Applies to new recordings; old clips keep their saved score.", LABEL, sub),
+                tv("Higher drops more noise, maybe some real snoring.", LABEL, sub),
                 boostLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(0f, 30f, st.boostDb) { st.boostDb = it; bText(it); applyBoost(it) },
-                tv("Playback boost: makes clips louder when played, so the phone volume does not have to be at maximum. Does not change the saved files. Very high values may distort loud snores.", LABEL, sub),
                 fold("Advanced",
                     marginLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(4f, 24f, st.margin) { st.margin = it; mText(it) },
                     gapLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(3f, 10f, st.mergeGap) { st.mergeGap = it; gText(it) },
-                    tv("Fewer, longer events: a new snore within this time continues the same event. 3 s keeps every burst separate. The score counts only the time the sound is loud, so merging does not change it.", LABEL, sub),
+                    tv("Joins nearby snores into one event.", LABEL, sub),
                     preLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(0f, 6f, st.preRoll) { st.preRoll = it; pText(it) },
-                    tv("Keeps a little audio from before the trigger, so the start of a snore is not cut off. Uses a bit more storage.", LABEL, sub),
+                    tv("Keeps audio from before the trigger.", LABEL, sub),
                     switch("Detect farts (for fun)", st.fart) { st.fart = it },
-                    tv("Experimental. When the AI hears a fart more strongly than snoring, the clip is counted as a fart instead of snoring. Only sounds of 0.8 s or longer are checked. Fart clips are kept for the normal retention time.", LABEL, sub),
+                    tv("Experimental, for fun. Fart clips are kept like normal clips.", LABEL, sub),
                     switch("Ignore phone buzz and notification sounds", st.ignoreAlerts) { st.ignoreAlerts = it },
-                    tv("Drops clips that sound like a notification or start right after the phone vibrates. Uses the motion sensor, a little more battery. Dropped clips can be reviewed for 3 days.", LABEL, sub),
+                    tv("Drops clips caused by phone vibration or notification sounds.", LABEL, sub),
                     switch("Vibrate after 15 s of continuous snoring", st.nudge) { st.nudge = it },
                     switch("Suspected breathing-pause detection (experimental)", st.apnea) { st.apnea = it },
                     tv("Changes apply at the next start.", LABEL, sub).apply { setPadding(0, dp(8), 0, 0) },
-                    tv("A small on-device model (YAMNet) checks each event for snoring and drops the rest. Uses a bit more battery.\n$modelStatus", LABEL, sub)))),
+                    tv("On-device AI checks each event and drops non-snoring.\n$modelStatus", LABEL, sub)))),
             page(card(
                 gated("Pause recording when the phone is hot", st.heatGuard, { st.heatGuard = it },
                     heatLabel, slider(36f, 50f, st.heatLimit) { st.heatLimit = it; hText(it) },
-                    tv("Also pauses when Android reports severe overheating. SnoreLog itself adds little heat, so a hot phone usually means the charger, a case or bedding. You get a notification, and recording resumes by itself after it cools.", LABEL, sub))),
+                    tv("Pauses on severe overheating, resumes after cooling.", LABEL, sub))),
                 card(
                 button("Notification sounds and channels", true) { openNotificationSettings() },
-                tv("Each kind of message has its own channel (stopped by the system, phone too hot, auto-disarm), all silent by default. Open this to give any of them a sound or pop-up.", LABEL, sub),
                 switch("Watchdog alert", st.watchdog) { st.watchdog = it },
-                tv("Every ~15 min checks that monitoring is alive. If the system killed it, you get a loud notification to arm again.", LABEL, sub),
+                tv("Warns you if monitoring stopped.", LABEL, sub),
                 batteryTv,
                 button("Allow background activity", true) { requestIgnoreBattery() },
                 button("Open app battery settings", true) { openAppSettings() }),
@@ -495,13 +491,13 @@ class MainActivity : AppCompatActivity() {
                 qualLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(0f, 2f, st.audioQ) { st.audioQ = it; qText(it) },
                 tv("Smaller files, duller sound. Applies to new recordings.", LABEL, sub),
                 dataLabel, slider(0f, 6f, dataSteps.indexOf(st.dataKeep).let { if (it < 0) 6 else it }) { st.dataKeep = dataSteps[it]; dText() },
-                tv("Old clips are deleted to save space, but the small event records stay for Stats and Trends (about 50 MB a year). Event data is never kept shorter than the clips.", LABEL, sub),
+                tv("Old clips are deleted, event records stay for Stats.", LABEL, sub),
                 switch("Keep rejected clips for review (3 days)", st.keepRej) { st.keepRej = it },
                 button("Clean up now", true) { val d = Db(this); d.purge(st.retention, st.dataKeep, 3); d.close(); refresh(); toast("Done") },
                 button("Delete rejected clips", true) { val d = Db(this); d.deleteRejected(); d.close(); refresh(); toast("Deleted") }),
                 card(
                     tv("Backup", TITLE),
-                    tv("Saves all events, clips and settings into one ZIP file that you choose where to keep (Files, Drive, a computer). Restoring replaces everything on this phone with the backup. Disarm first.", LABEL, sub),
+                    tv("Saves everything to one ZIP. Restoring replaces all data.", LABEL, sub),
                     button("Back up to ZIP", true) { backupOut.launch("SnoreLog_backup_" + SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) + ".zip") },
                     button("Restore from ZIP", true) { confirmRestore() },
                     button("Export CSV", true) { export() })),
@@ -514,7 +510,6 @@ class MainActivity : AppCompatActivity() {
                 },
                 button("View event log", true) { showLog() },
                 button("Share event log", true) { shareLog() },
-                tv("The log records service start/stop, errors, battery and heat, to find out why monitoring stops.", LABEL, sub),
                 tv("Made with Claude by Erecik \u2665", BODY).apply {
                     setPadding(0, dp(12), 0, 0); gravity = Gravity.CENTER
                     setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai"))) } catch (_: Exception) {} }
