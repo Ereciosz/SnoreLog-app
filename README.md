@@ -8,6 +8,10 @@
   Measure your snoring overnight. Private, on-device, no internet.
 </p>
 
+<p align="center">
+  <a href="https://ereciosz.github.io/SnoreLog-app/">Website</a> · <a href="https://ereciosz.github.io/SnoreLog-app/privacy.html">Privacy</a> · <a href="../../releases/latest">Download</a>
+</p>
+
 An Android app that measures your snoring overnight, keeps short timestamped clips, and shows you charts, scores and trends. Everything is recorded and analysed **on your phone**. The app has no internet access.
 
 <p align="center">
