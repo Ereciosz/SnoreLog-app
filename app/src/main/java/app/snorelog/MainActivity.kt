@@ -1078,7 +1078,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(indent), dp(8), 0, dp(8))
             setBackgroundResource(ripple.resourceId); tag = setOf(e.id)
             setOnClickListener { load(e, listOf(e), false) }
-            addView(col(tv(timeFmt.format(Date(e.ts)), BODY), tv(if (e.hasClip) "%.0f dBFS".format(e.peak) else L.t("Clip deleted"), LABEL, sub)), LinearLayout.LayoutParams(dp(72), WRAP))
+            addView(col(tv(timeFmt.format(Date(e.ts)), BODY), tv(if (e.hasClip) "%.0f dBFS".format(e.peak) else L.t("Clip deleted"), LABEL, sub)), LinearLayout.LayoutParams((dp(72) * resources.configuration.fontScale.coerceIn(1f, 1.6f)).toInt(), WRAP))
             if (e.hasClip) addView(wave(lv(e), 0, e.id).apply { layoutParams = LinearLayout.LayoutParams(0, dp(22), 1f).apply { marginStart = dp(8); marginEnd = dp(8) } })
             else addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f))
             addView(tv("%.0f s".format(e.durMs / 1000.0), BODY, sub))

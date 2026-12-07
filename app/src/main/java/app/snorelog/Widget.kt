@@ -17,8 +17,12 @@ class SnoreWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(ctx: Context, m: AppWidgetManager, id: Int, o: Bundle) = Widget.update(ctx)
 }
 
-/** Home-screen widget: arm/disarm button plus last-night stats. Resizable; 2x2 is compact, wider shows more. */
+/** Home-screen widget: arm/disarm button plus last-night stats. Resizable: one row (2x1) shows minutes and the button, 2x2 adds details, wide adds stats. */
 object Widget {
+    private const val COMPACT = 0
+    private const val SMALL = 1
+    private const val WIDE = 2
+
     fun update(ctx: Context) {
         try {
             val mgr = AppWidgetManager.getInstance(ctx)
@@ -26,8 +30,10 @@ object Widget {
             if (ids.isEmpty()) return
             val data = load(ctx)
             for (id in ids) {
-                val w = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110)
-                mgr.updateAppWidget(id, build(ctx, data, w >= 230))
+                val o = mgr.getAppWidgetOptions(id)
+                val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110)
+                val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
+                mgr.updateAppWidget(id, build(ctx, data, if (h < 90) COMPACT else if (w >= 230) WIDE else SMALL))
             }
         } catch (t: Throwable) { Diag.log(ctx, "widget update failed: " + t.javaClass.simpleName) }
     }
@@ -61,13 +67,18 @@ object Widget {
             "$label\nScore $score\n${ev.size} events\nLoudest %.0f dBFS\n${hm.format(Date(ev.first().ts))} - ${hm.format(Date(ev.last().ts))}".format(Locale.US, peak))
     }
 
-    private fun build(ctx: Context, d: Data, wide: Boolean): RemoteViews {
-        val v = RemoteViews(ctx.packageName, if (wide) R.layout.widget_wide else R.layout.widget_small)
-        v.setTextViewText(R.id.w_status, "SnoreLog - " + L.t(d.status))
+    private fun build(ctx: Context, d: Data, mode: Int): RemoteViews {
+        val v = RemoteViews(ctx.packageName, when (mode) { COMPACT -> R.layout.widget_compact; WIDE -> R.layout.widget_wide; else -> R.layout.widget_small })
         v.setTextViewText(R.id.w_big, d.big)
-        v.setTextViewText(R.id.w_detail, L.t(d.detail))
-        if (wide) v.setTextViewText(R.id.w_stats, L.t(d.stats))
-        v.setTextViewText(R.id.w_btn, L.t(if (d.running) "Disarm" else "Arm"))
+        if (mode == COMPACT) {
+            v.setTextViewText(R.id.w_status, L.t(d.status))
+            v.setTextViewText(R.id.w_btn, L.t(if (d.running) "Stop" else "Arm"))
+        } else {
+            v.setTextViewText(R.id.w_status, "SnoreLog - " + L.t(d.status))
+            v.setTextViewText(R.id.w_detail, L.t(d.detail))
+            if (mode == WIDE) v.setTextViewText(R.id.w_stats, L.t(d.stats))
+            v.setTextViewText(R.id.w_btn, L.t(if (d.running) "Disarm" else "Arm"))
+        }
         v.setInt(R.id.w_btn, "setBackgroundResource", if (d.running) R.drawable.widget_btn2 else R.drawable.widget_btn)
         v.setTextColor(R.id.w_btn, ctx.getColor(if (d.running) R.color.w_btn2_on else R.color.w_btn_on))
 

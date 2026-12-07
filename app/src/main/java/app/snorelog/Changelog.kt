@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.62" to "The widget can now be resized down to one row (2x1) with the minutes snored and an Arm/Stop button; 2x2 and wider keep the extra details. Widget text shrinks to fit large font sizes, and the event list time column widens with the font size.",
         "0.61.1" to "Settings descriptions are much shorter; a few obvious ones were removed.",
         "0.61" to "New Clip quality setting (Settings > Storage): Normal, Small or Tiny, for smaller audio files.",
         "0.60.1" to "Fix: switching between Top 10, Episodes and Longest, expanding episodes and Show more are instant now.",

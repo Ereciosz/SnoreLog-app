@@ -9,8 +9,8 @@ android {
         applicationId = "app.snorelog"
         minSdk = 29
         targetSdk = 35
-        versionCode = 77
-        versionName = "0.61.1"
+        versionCode = 78
+        versionName = "0.62"
     }
     signingConfigs {
         getByName("debug") {

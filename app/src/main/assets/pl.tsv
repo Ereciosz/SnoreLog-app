@@ -391,3 +391,4 @@ Warns you if monitoring stopped.	Ostrzega, jeśli nasłuch się zatrzymał.
 Old clips are deleted, event records stay for Stats.	Stare nagrania są usuwane, zapisy zdarzeń zostają dla Statystyk.
 Saves everything to one ZIP. Restoring replaces all data.	Zapisuje wszystko w jednym pliku ZIP. Przywrócenie zastępuje wszystkie dane.
 Settings descriptions are much shorter; a few obvious ones were removed.	Opisy w ustawieniach są znacznie krótsze; kilka oczywistych usunięto.
+The widget can now be resized down to one row (2x1) with the minutes snored and an Arm/Stop button; 2x2 and wider keep the extra details. Widget text shrinks to fit large font sizes, and the event list time column widens with the font size.	Widżet można zmniejszyć do jednego rzędu (2x1): minuty chrapania i przycisk Włącz/Stop; 2x2 i szersze pokazują więcej. Tekst widżetu zmniejsza się, by zmieścić się przy dużej czcionce, a kolumna godzin na liście zdarzeń rośnie razem z czcionką.
