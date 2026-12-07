@@ -69,7 +69,7 @@ object Widget {
 
     private fun build(ctx: Context, d: Data, mode: Int): RemoteViews {
         val v = RemoteViews(ctx.packageName, when (mode) { COMPACT -> R.layout.widget_compact; WIDE -> R.layout.widget_wide; else -> R.layout.widget_small })
-        v.setTextViewText(R.id.w_big, d.big)
+        if (mode != COMPACT) v.setTextViewText(R.id.w_big, d.big)
         if (mode == COMPACT) {
             v.setTextViewText(R.id.w_status, L.t(d.status))
             v.setTextViewText(R.id.w_btn, L.t(if (d.running) "Stop" else "Arm"))

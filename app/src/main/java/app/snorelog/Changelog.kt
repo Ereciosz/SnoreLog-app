@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.62.2" to "The one-row widget now shows a moon icon, the armed status and the Arm/Stop button instead of the minutes snored.",
         "0.62.1" to "Large font sizes: the date and month titles shrink to one line instead of breaking, and the Stats overview uses two columns so labels are not cut mid-word.",
         "0.62" to "The widget can now be resized down to one row (2x1) with the minutes snored and an Arm/Stop button; 2x2 and wider keep the extra details. Widget text shrinks to fit large font sizes, and the event list time column widens with the font size.",
         "0.61.1" to "Settings descriptions are much shorter; a few obvious ones were removed.",
