@@ -212,6 +212,13 @@ class MainActivity : AppCompatActivity() {
         b.setPadding(dp(6), b.paddingTop, dp(6), b.paddingBottom)
         androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(b, 10, 14, 1, TypedValue.COMPLEX_UNIT_SP)
     }
+    /** One line that shrinks (down to minDp) instead of wrapping; maxSp follows the system font size. */
+    private fun fitLine(t: TextView, minDp: Int, maxSp: Int): TextView {
+        t.maxLines = 1
+        val fs = resources.configuration.fontScale.coerceIn(1f, 2f)
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, minDp, (maxSp * fs).toInt().coerceAtLeast(minDp + 1), 1, TypedValue.COMPLEX_UNIT_DIP)
+        return t
+    }
     private fun toggleGroup(labels: List<String>, sel: Int, onSel: (Int) -> Unit): MaterialButtonToggleGroup {
         val g = MaterialButtonToggleGroup(this)
         g.isSingleSelection = true; g.isSelectionRequired = true
@@ -247,7 +254,7 @@ class MainActivity : AppCompatActivity() {
             addView(newTv, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(button("\u2715", true) { newCard.visibility = View.GONE }.apply { minWidth = 0; minimumWidth = 0 })
         }).apply { visibility = View.GONE }
-        navTitle = tv("", TITLE).apply { gravity = Gravity.CENTER }
+        navTitle = fitLine(tv("", TITLE).apply { gravity = Gravity.CENTER }, 11, 16)
         tagBtn = MaterialButton(this, null, M.attr.materialButtonOutlinedStyle).apply {
             setIconResource(R.drawable.ic_tag); iconPadding = 0; minWidth = 0; minimumWidth = 0
             setPadding(dp(14), paddingTop, dp(14), paddingBottom)
@@ -326,7 +333,7 @@ class MainActivity : AppCompatActivity() {
             month = Night.cal(this@MainActivity.selected)
             onPick = { this@MainActivity.selected = it; bottomNav.selectedItemId = 0 }
         }
-        monthLabel = tv("", TITLE).apply { gravity = Gravity.CENTER }
+        monthLabel = fitLine(tv("", TITLE).apply { gravity = Gravity.CENTER }, 11, 16)
         val monthNav = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(button("<", true) { cal.month.add(Calendar.MONTH, -1); refresh() })
@@ -900,7 +907,7 @@ class MainActivity : AppCompatActivity() {
         theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
         fun cap(t: String) = tv(t, LABEL, sub).apply { setPadding(0, 0, 0, dp(8)) }
         fun tile(v: String, l: String, extra: String = "", badge: String = "", badgeColor: Int = 0, onClick: (() -> Unit)? = null): View {
-            val vt = tv(v, M.style.TextAppearance_Material3_HeadlineSmall)
+            val vt = fitLine(tv(v, M.style.TextAppearance_Material3_HeadlineSmall), 14, 24)
             if (badge.isNotEmpty()) vt.text = android.text.SpannableStringBuilder(v).apply {   // small coloured change next to the value, no extra line
                 val s = length
                 append("  ").append(badge)
@@ -912,9 +919,17 @@ class MainActivity : AppCompatActivity() {
             if (onClick != null) { t.isClickable = true; t.setBackgroundResource(ripple.resourceId); t.setOnClickListener { onClick() } }
             return t
         }
+        // Three per row; two per row when the system font is large, so labels do not break mid-word.
+        val perRow = if (resources.configuration.fontScale > 1.25f) 2 else 3
         fun tiles(vararg v: View) = LinearLayout(this).apply {
-            setPadding(0, dp(6), 0, dp(6))
-            v.forEach { addView(it, LinearLayout.LayoutParams(0, WRAP, 1f)) }
+            orientation = LinearLayout.VERTICAL
+            v.toList().chunked(perRow).forEach { chunk ->
+                addView(LinearLayout(this@MainActivity).apply {
+                    setPadding(0, dp(6), 0, dp(6))
+                    chunk.forEach { addView(it, LinearLayout.LayoutParams(0, WRAP, 1f)) }
+                    repeat(perRow - chunk.size) { addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f)) }
+                })
+            }
         }
         fun goNight(k: Int) { selected = k; cal.month = Night.cal(k); bottomNav.selectedItemId = 0 }
         val dFmt = SimpleDateFormat("d MMM", L.locale())
