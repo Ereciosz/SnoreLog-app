@@ -71,7 +71,8 @@ object Widget {
         val v = RemoteViews(ctx.packageName, when (mode) { COMPACT -> R.layout.widget_compact; WIDE -> R.layout.widget_wide; else -> R.layout.widget_small })
         if (mode != COMPACT) v.setTextViewText(R.id.w_big, d.big)
         if (mode == COMPACT) {
-            v.setTextViewText(R.id.w_status, L.t(when (d.status) { "Armed - waiting" -> "Armed"; "Stopped by system" -> "Stopped"; "Not armed" -> "Off"; else -> d.status }))
+            v.setInt(R.id.w_icon, "setColorFilter", ctx.getColor(if (d.running) R.color.w_btn else R.color.w_sub))
+            v.setContentDescription(R.id.w_icon, L.t(d.status))
             v.setTextViewText(R.id.w_btn, L.t(if (d.running) "Stop" else "Arm"))
         } else {
             v.setTextViewText(R.id.w_status, "SnoreLog - " + L.t(d.status))

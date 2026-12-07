@@ -397,3 +397,4 @@ The one-row widget now shows a moon icon, the armed status and the Arm/Stop butt
 Fix: the status in the one-row widget was cut off; it now shows one word (Off, Armed, Recording, Stopped).	Poprawka: stan w widżecie jednorzędowym był ucięty; teraz to jedno słowo (Wył., Czuwa, Nagrywa, Zatrzymane).
 Stopped	Zatrzymane
 Off	Wył.
+The one-row widget is now just a moon icon (lit while armed) and the Arm/Stop button.	Widżet jednorzędowy to teraz tylko ikona księżyca (podświetlona, gdy nasłuch jest włączony) i przycisk Włącz/Stop.
