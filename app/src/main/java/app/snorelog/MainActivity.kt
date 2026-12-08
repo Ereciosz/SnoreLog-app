@@ -153,7 +153,9 @@ class MainActivity : AppCompatActivity() {
     }
     private var current: Ev? = null
     private val h = Handler(Looper.getMainLooper())
-    private val tick = object : Runnable { override fun run() { refresh(); h.postDelayed(this, 3000) } }
+    private val tick = object : Runnable { override fun run() { refresh(auto = true); h.postDelayed(this, 3000) } }
+    private var dataSig = ""
+    private val lenCache = HashMap<String, Long>()
     private val playTick = object : Runnable {
         override fun run() {
             val mp = player
@@ -1177,7 +1179,8 @@ class MainActivity : AppCompatActivity() {
         heads()
     }
 
-    private fun refresh() {
+    /** [auto] = called by the timer: the heavy part (database, charts, lists) is skipped when nothing changed since the last run. */
+    private fun refresh(auto: Boolean = false) {
         val tz = java.util.TimeZone.getDefault(); timeFmt.timeZone = tz; hmFmt.timeZone = tz
         val st = Settings(this)
         val run = RecorderService.running
@@ -1203,10 +1206,17 @@ class MainActivity : AppCompatActivity() {
             else "Battery optimisation: on (the system may stop monitoring)") +
             (if (pm.isPowerSaveMode) "\n" + L.t("Battery Saver is on (it may stop monitoring)") else "")
 
+        val sigDb = Db(this)
+        val sig = try { sigDb.signature() } finally { sigDb.close() }
+        val fullSig = "$sig|$run|$rec|${st.armed}|${Night.key(System.currentTimeMillis())}"
+        if (auto && fullSig == dataSig) return
+        dataSig = fullSig
+
         val db = Db(this)
         val all = db.all(); val tagsMap = db.allTags(); val pauseAll = db.pauses(); val sess = db.sessions(); val rejAll = db.rejected()
         db.close()
-        fun mb(l: List<Ev>) = "%.1f MB".format(Locale.US, l.sumOf { File(it.path).length() } / 1e6)
+        // finished clips never change size, so each file is measured once
+        fun mb(l: List<Ev>) = "%.1f MB".format(Locale.US, l.sumOf { e -> lenCache[e.path] ?: File(e.path).length().also { n -> if (n > 0) lenCache[e.path] = n } } / 1e6)
         val clips = all.filter { it.hasClip }
         storageTv.text = "Kept: ${clips.size} clips, ${mb(clips)}\nEvent records: ${all.size}\nRejected: ${rejAll.size} clips, ${mb(rejAll)}"
         if (st.armed && !run) {

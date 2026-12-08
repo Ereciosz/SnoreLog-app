@@ -20,12 +20,13 @@ data class Ev(val id: Long, val ts: Long, val durMs: Long, val peak: Double, val
     val hasClip get() = path.isNotEmpty()
 }
 
-class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 5) {
+class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 6) {
     override fun onCreate(d: SQLiteDatabase) {
         d.execSQL("CREATE TABLE events(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, dur INTEGER, peak REAL, mean REAL, path TEXT, " +
             // band: legacy column, no longer written or read (SQLite cannot drop it cheaply)
             "cls REAL DEFAULT -1, band REAL DEFAULT -1, rej INTEGER DEFAULT 0, reason TEXT DEFAULT '', lv TEXT DEFAULT '', thr REAL DEFAULT 0, act INTEGER DEFAULT -1)")
         mk(d)
+        idx(d)
     }
     override fun onUpgrade(d: SQLiteDatabase, o: Int, n: Int) {
         mk(d)
@@ -44,6 +45,12 @@ class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 5) 
                 for ((id, a) in rows) d.execSQL("UPDATE events SET act=? WHERE id=?", arrayOf<Any>(a, id))
             } catch (t: Throwable) { }
         }
+        idx(d)
+    }
+
+    /** Index for the "all kept events, newest first" and "since time" queries; without it every query scans and sorts the whole table. */
+    private fun idx(d: SQLiteDatabase) {
+        try { d.execSQL("CREATE INDEX IF NOT EXISTS ev_rej_ts ON events(rej, ts)") } catch (t: Throwable) { }
     }
 
     /** Milliseconds of [lv] (tenths of dBFS per 100 ms frame) above the trigger level [thr]; -1 if it cannot be told. */
@@ -113,6 +120,15 @@ class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 5) 
     }
 
     fun all(): List<Ev> = query("rej=0")
+    /** Kept events at or after [ts] (newest first). */
+    fun since(ts: Long): List<Ev> = query("rej=0 AND ts>=$ts")
+
+    /** Cheap fingerprint of everything the main screen draws: it changes when events, clips, sessions or pauses change. */
+    fun signature(): String = readableDatabase.rawQuery(
+        "SELECT (SELECT count(*)||'/'||ifnull(max(id),0)||'/'||ifnull(sum(rej),0)||'/'||ifnull(sum(length(path)),0) FROM events)," +
+        "(SELECT ifnull(max(e),0)||'/'||count(*) FROM sessions),(SELECT count(*) FROM pauses)", null).use {
+        if (it.moveToFirst()) "${it.getString(0)}|${it.getString(1)}|${it.getInt(2)}" else ""
+    }
     fun rejected(): List<Ev> = query("rej=1")
 
     /** Loudness per 100 ms frame (dBFS), stored as tenths of a dB. */

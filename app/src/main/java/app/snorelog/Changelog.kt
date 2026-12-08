@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.63" to "Faster and smoother: the main screen no longer reloads and redraws everything every 3 seconds, only when something changed. Clip sizes are measured once, the database has an index (added automatically on first start), and the widget reads only the last two nights.",
         "0.62.4" to "The one-row widget is now just a moon icon (lit while armed) and the Arm/Stop button.",
         "0.62.3" to "Fix: the status in the one-row widget was cut off; it now shows one word (Off, Armed, Recording, Stopped).",
         "0.62.2" to "The one-row widget now shows a moon icon, the armed status and the Arm/Stop button instead of the minutes snored.",

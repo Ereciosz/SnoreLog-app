@@ -398,3 +398,4 @@ Fix: the status in the one-row widget was cut off; it now shows one word (Off, A
 Stopped	Zatrzymane
 Off	Wył.
 The one-row widget is now just a moon icon (lit while armed) and the Arm/Stop button.	Widżet jednorzędowy to teraz tylko ikona księżyca (podświetlona, gdy nasłuch jest włączony) i przycisk Włącz/Stop.
+Faster and smoother: the main screen no longer reloads and redraws everything every 3 seconds, only when something changed. Clip sizes are measured once, the database has an index (added automatically on first start), and the widget reads only the last two nights.	Szybciej i płynniej: główny ekran nie wczytuje i nie rysuje wszystkiego co 3 sekundy, tylko gdy coś się zmieni. Rozmiary nagrań są mierzone raz, baza ma indeks (dodawany automatycznie przy pierwszym uruchomieniu), a widżet czyta tylko ostatnie dwie noce.

@@ -50,10 +50,11 @@ object Widget {
             else -> "Not armed"
         }
         val db = Db(ctx)
-        val (all, sessions) = try { db.all() to db.sessions() } finally { db.close() }
         val now = System.currentTimeMillis()
         val cur = Night.key(now)
         val prev = Night.keyOf(Night.cal(cur).also { it.add(java.util.Calendar.DAY_OF_MONTH, -1) })
+        // only the current and the previous night are needed
+        val (all, sessions) = try { db.since(Night.startMs(prev)) to db.sessions() } finally { db.close() }
         val byNight = all.groupBy { Night.key(it.ts) }
         val key = if (byNight[cur].isNullOrEmpty() && !byNight[prev].isNullOrEmpty()) prev else cur
         val ev = (byNight[key] ?: emptyList()).sortedBy { it.ts }
