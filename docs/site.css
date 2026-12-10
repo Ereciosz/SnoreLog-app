@@ -55,6 +55,9 @@ h1{font-weight:500;font-size:56px;line-height:60px;letter-spacing:-.02em;margin:
 .pv-time svg{display:block;width:100%;height:auto}
 .axis text{fill:#9AA0B4;font:400 10px var(--mono)}
 
+.preview.shot{padding:0;display:block;max-width:340px;background:none;border-color:rgba(255,255,255,.12)}
+.shot img{display:block;width:100%;height:auto;border-radius:23px}
+
 /* blocks */
 .block{padding-top:72px;padding-bottom:72px;background:linear-gradient(var(--line),var(--line)) 24px 0/calc(100% - 48px) 1px no-repeat}
 h2{font-weight:500;font-size:28px;line-height:36px;letter-spacing:-.01em;margin:0 0 24px}
