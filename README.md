@@ -15,7 +15,7 @@
 An Android app that measures your snoring overnight, keeps short timestamped clips, and shows you charts, scores and trends. Everything is recorded and analysed **on your phone**. The app has no internet access.
 
 <p align="center">
-  <img src="docs/5771478032353792726.jpg" alt="Night screen: score, summary and timeline" width="260">
+  <img src="docs/screenshot-night.jpg" alt="Night screen: score, summary and timeline" width="260">
 </p>
 
 ## How it was made
