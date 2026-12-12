@@ -13,6 +13,9 @@ object L {
     private val exact = HashMap<String, String>()
     private val upper = HashMap<String, String>()
     private val rules = ArrayList<Pair<Regex, String>>()
+    // Results of t(), including misses: already-translated Polish text is looked up again on every
+    // screen walk, and without this each miss ran every regex rule (thousands per tab switch).
+    private val memo = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     fun init(ctx: Context) {
         mode = try { Settings(ctx).lang } catch (t: Throwable) { 0 }
@@ -42,6 +45,13 @@ object L {
 
     fun t(s: String): String {
         if (s.isEmpty() || !ready || !active()) return s
+        memo[s]?.let { return it }
+        val out = look(s)
+        if (memo.size < 4000) memo[s] = out
+        return out
+    }
+
+    private fun look(s: String): String {
         exact[s]?.let { return it }
         if (s.indexOf('\n') >= 0) return s.split("\n").joinToString("\n") { t(it) }
         upper[s]?.let { return it }

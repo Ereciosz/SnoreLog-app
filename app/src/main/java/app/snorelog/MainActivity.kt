@@ -700,7 +700,9 @@ class MainActivity : AppCompatActivity() {
         pages.forEachIndexed { j, p -> p.visibility = if (j == i) View.VISIBLE else View.GONE }
         if (i != 2) subOpen = -1
         openSub(subOpen)
-        refresh()
+        // the data does not change by switching tabs: reload only if it did, otherwise reuse what is loaded
+        refresh(auto = true)
+        if (i == 3) statsData?.let { (st, a, b, c, d) -> fillStats(st, a, b, c, d) }
     }
 
     private fun openSub(i: Int) {
@@ -1072,6 +1074,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var lastEv: List<Ev> = emptyList()
+    private data class StatsIn(val st: Settings, val byNight: Map<Int, List<Ev>>, val sessMin: Map<Int, Double>,
+                               val tags: Map<Int, Set<String>>, val pauses: List<Pair<Long, Double>>)
+    private var statsData: StatsIn? = null
 
     /** Rebuilds only the events list (chips, expanding, Show more), without recomputing the whole night. */
     private fun buildList(ev: List<Ev>) {
@@ -1214,7 +1219,7 @@ class MainActivity : AppCompatActivity() {
 
         val sigDb = Db(this)
         val sig = try { sigDb.signature() } finally { sigDb.close() }
-        val fullSig = "$sig|$run|$rec|${st.armed}|${Night.key(System.currentTimeMillis())}"
+        val fullSig = "$sig|$run|$rec|${st.armed}|${Night.key(System.currentTimeMillis())}|$selected|${st.statsDays}|${st.trendScore}|${cal.month.timeInMillis}"
         if (auto && fullSig == dataSig) return
         dataSig = fullSig
 
@@ -1262,6 +1267,7 @@ class MainActivity : AppCompatActivity() {
             val k = Night.keyOf(c); k to (trend[k] ?: 0.0)
         }
         bars.selected = selected; bars.invalidate()
+        statsData = StatsIn(st, byNightW, sessMinW, tagsMap, pauseAll)
         if (tab == 3) fillStats(st, byNightW, sessMinW, tagsMap, pauseAll)
 
         navTitle.text = SimpleDateFormat("EEE d MMM", L.locale()).format(Night.cal(selected).time)
