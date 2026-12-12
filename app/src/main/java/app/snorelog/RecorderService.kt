@@ -322,7 +322,7 @@ class RecorderService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
         }
-        ContextCompat.registerReceiver(this, rx, f, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, rx, f, ContextCompat.RECEIVER_NOT_EXPORTED)
         rxRegistered = true
         if (Settings(this).watchdog) Watchdog.schedule(this)
         armedForSleep = false
@@ -481,7 +481,7 @@ class RecorderService : Service() {
             if (why.isNotEmpty()) reject(cur, why)
             else save(cur)
             lastEnd = System.currentTimeMillis()
-            wav = null; active = false; hot = 0
+            wav = null; file = null; active = false; hot = 0
             quiet = 0; n = 0; clipLen = 0; loudFrames = 0
             lvAct.clear()
         }
@@ -598,9 +598,10 @@ class RecorderService : Service() {
                 errs++
                 Diag.log(this, "frame error #$errs: " + t.stackTraceToString().take(1200))
                 if (errs > 20) throw t
+                // only the clip being written is dropped; finish() clears [file] once a clip is saved
                 try { wav?.close() } catch (x: Throwable) { }
                 file?.delete()
-                wav = null; active = false; hot = 0; filled = 0
+                wav = null; file = null; active = false; hot = 0; filled = 0
                 quiet = 0; n = 0; clipLen = 0; loudFrames = 0
                 lvAct.clear(); lvFill = 0
             }

@@ -15,6 +15,9 @@ object Backup {
     private const val DB = "snore.db"
     private val SKIP = setOf("ar", "lv") // armed state and last-seen version are not worth restoring
 
+    /** True while a restore swaps the database; nothing may open it then, or SQLite recreates an empty one under the copy. */
+    @Volatile var restoring = false
+
     fun clipsDir(c: Context) = File(c.getExternalFilesDir(null), "clips").also { it.mkdirs() }
 
     /** Writes the backup to [out]; returns the number of clips included. */
@@ -46,6 +49,11 @@ object Backup {
 
     /** Replaces the current data with the backup in [input]. Throws if it is not a SnoreLog backup. */
     fun restore(c: Context, input: InputStream): Int {
+        restoring = true
+        try { return restoreInner(c, input) } finally { restoring = false }
+    }
+
+    private fun restoreInner(c: Context, input: InputStream): Int {
         val tmp = File(c.cacheDir, "restore").also { it.deleteRecursively(); it.mkdirs() }
         var hasDb = false; var prefsJson: String? = null; var n = 0
         try {
@@ -81,7 +89,10 @@ object Backup {
             // settings
             prefsJson?.let { js ->
                 val o = JSONObject(js)
-                val ed = c.getSharedPreferences("s", Context.MODE_PRIVATE).edit()
+                val sp = c.getSharedPreferences("s", Context.MODE_PRIVATE)
+                val ed = sp.edit()
+                // replace, not merge: settings missing from the backup go back to their defaults
+                for (k in sp.all.keys) if (k !in SKIP) ed.remove(k)
                 for (k in o.keys()) {
                     if (k in SKIP) continue
                     val x = o.getJSONObject(k); val v = x.getString("v")

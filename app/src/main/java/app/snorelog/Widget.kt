@@ -24,6 +24,7 @@ object Widget {
     private const val WIDE = 2
 
     fun update(ctx: Context) {
+        if (Backup.restoring) return
         try {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, SnoreWidget::class.java))

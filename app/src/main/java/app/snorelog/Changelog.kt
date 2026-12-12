@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.63.1" to "Fixes: the back gesture closes the app at once (tapping a notification or the widget no longer stacks extra copies of the screen), a crash-recovery path could delete the last saved clip, restoring a backup could clash with the screen refresh, the get-up limit label showed 15 min for lower values, and Test mode is blocked while recording. Cleanup and export no longer pause the screen.",
         "0.63" to "Faster and smoother: the main screen no longer reloads and redraws everything every 3 seconds, only when something changed. Clip sizes are measured once, the database has an index (added automatically on first start), and the widget reads only the last two nights.",
         "0.62.4" to "The one-row widget is now just a moon icon (lit while armed) and the Arm/Stop button.",
         "0.62.3" to "Fix: the status in the one-row widget was cut off; it now shows one word (Off, Armed, Recording, Stopped).",

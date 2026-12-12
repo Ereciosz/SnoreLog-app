@@ -172,7 +172,7 @@ class MainActivity : AppCompatActivity() {
     private val hmFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun fmtMs(ms: Int) = "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
+    private fun fmtMs(ms: Int) = "%d:%02d".format(Locale.US, ms / 60000, (ms / 1000) % 60)
     private fun clr(attr: Int) = MaterialColors.getColor(this, attr, Color.GRAY)
     private fun toast(t: String) = Toast.makeText(this, L.t(t), Toast.LENGTH_SHORT).show()
     private fun tv(t: String, style: Int, color: Int? = null) = TextView(this).apply {
@@ -382,7 +382,7 @@ class MainActivity : AppCompatActivity() {
         pText(st.preRoll)
         val alarmLabel = tv("", BODY).apply { setPadding(0, dp(12), 0, 0) }
         fun lText(v: Int) { alarmLabel.text = "I am up when the screen stays on for $v min" }
-        lText(max(st.alarmLimit, 15))
+        lText(st.alarmLimit)
         val heatLabel = tv("", BODY).apply { setPadding(0, dp(8), 0, 0) }
         fun hText(v: Int) { heatLabel.text = "Pause at battery temperature $v \u00B0C (resumes at ${v - 4} \u00B0C)" }
         hText(st.heatLimit)
@@ -395,14 +395,15 @@ class MainActivity : AppCompatActivity() {
         val delayLabel = tv("", BODY).apply { setPadding(0, dp(8), 0, 0) }
         fun dText(v: Int) { delayLabel.text = if (v == 0) "Start immediately when the screen turns off" else "Start $v min after the screen turns off" }
         dText(st.screenDelay)
+        val hasModel = try { assets.open("yamnet.tflite").close(); true } catch (e: Exception) { false }
         val pi = try { packageManager.getPackageInfo(packageName, 0) } catch (e: Exception) { null }
         val versionName = pi?.versionName ?: "?"
         val aboutText = "Version $versionName (build ${if (pi != null) androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pi) else 0})\n" +
             (if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) "Debug build\n" else "") +
             "Package $packageName\n" +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}\n" +
-            (try { assets.open("yamnet.tflite").close(); "AI classifier model: included" } catch (e: Exception) { "AI classifier model: not in this build" })
-        val modelStatus = try { assets.open("yamnet.tflite").close(); "Model: included in this build." } catch (e: Exception) { "Model: not in this build (filter is skipped)." }
+            (if (hasModel) "AI classifier model: included" else "AI classifier model: not in this build")
+        val modelStatus = if (hasModel) "Model: included in this build." else "Model: not in this build (filter is skipped)."
         batteryTv = tv("", LABEL, sub).apply { setPadding(0, dp(8), 0, dp(8)) }
         soundTv = tv("", BODY).apply { setPadding(0, 0, 0, dp(4)) }
         storageTv = tv("", BODY).apply { setPadding(0, 0, 0, dp(8)) }
@@ -460,7 +461,11 @@ class MainActivity : AppCompatActivity() {
                 tv("Notification sounds and vibration can be recorded as snoring. While monitoring, put the phone on silent or use Do Not Disturb or your phone's bedtime mode. Alarms normally still ring, but check that yours is allowed.", LABEL, sub),
                 button("Open sound settings", true) { openSoundSettings() }),
                 card(
-                button("Test mode (live meter)", true) { startActivity(Intent(this, LiveActivity::class.java)) },
+                button("Test mode (live meter)", true) {
+                    // both cannot use the microphone at once: the screen in front wins and the night recording gets silence
+                    if (RecorderService.recording) toast("Test mode is not available while recording")
+                    else startActivity(Intent(this, LiveActivity::class.java))
+                },
                 aiLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(5f, 90f, st.aiPct) { st.aiPct = it; iText(it) },
                 tv("Higher drops more noise, maybe some real snoring.", LABEL, sub),
                 boostLabel.apply { setPadding(0, dp(12), 0, 0) }, slider(0f, 30f, st.boostDb) { st.boostDb = it; bText(it); applyBoost(it) },
@@ -502,8 +507,8 @@ class MainActivity : AppCompatActivity() {
                 dataLabel, slider(0f, 6f, dataSteps.indexOf(st.dataKeep).let { if (it < 0) 6 else it }) { st.dataKeep = dataSteps[it]; dText() },
                 tv("Old clips are deleted, event records stay for Stats.", LABEL, sub),
                 switch("Keep rejected clips for review (3 days)", st.keepRej) { st.keepRej = it },
-                button("Clean up now", true) { val d = Db(this); d.purge(st.retention, st.dataKeep, 3); d.close(); refresh(); toast("Done") },
-                button("Delete rejected clips", true) { val d = Db(this); d.deleteRejected(); d.close(); refresh(); toast("Deleted") }),
+                button("Clean up now", true) { bg({ val d = Db(this); try { d.purge(st.retention, st.dataKeep, 3) } finally { d.close() } }) { refresh(); toast("Done") } },
+                button("Delete rejected clips", true) { bg({ val d = Db(this); try { d.deleteRejected() } finally { d.close() } }) { refresh(); toast("Deleted") } }),
                 card(
                     tv("Backup", TITLE),
                     tv("Saves everything to one ZIP. Restoring replaces all data.", LABEL, sub),
@@ -616,6 +621,14 @@ class MainActivity : AppCompatActivity() {
         else h.postDelayed({ startupDialogs() }, 1500)
     }
 
+    // singleTask: notifications and the widget bring this one instance back instead of stacking copies
+    // (each copy needed its own back gesture before the app closed)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (tab != 0) bottomNav.selectedItemId = 0 else refresh()
+    }
+
     // The whole UI is built in code and refreshed from the database, so view state is never restored.
     // Restoring it crashed (ClassCastException in CompoundButton) when the system recreated the activity.
     override fun onRestoreInstanceState(savedInstanceState: Bundle) { }
@@ -642,27 +655,25 @@ class MainActivity : AppCompatActivity() {
         rest()
     }
 
-    private fun changelogDialog(after: (() -> Unit)? = null) {
-        val t = TextView(this).apply { text = L.t("What's new") + "\n\n" + Changelog.text(); setPadding(dp(24), dp(8), dp(24), dp(8)); textSize = 15f; setLineSpacing(0f, 1.2f) }
+    private fun changelogDialog() {
+        val t = TextView(this).apply { text = Changelog.text(); setPadding(dp(24), dp(8), dp(24), dp(8)); textSize = 15f; setLineSpacing(0f, 1.2f) }
         val sv = android.widget.ScrollView(this).apply { addView(t) }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(L.t("What's new"))
-            .setView(sv.also { t.text = Changelog.text() })
+            .setView(sv)
             .setPositiveButton("OK", null)
-            .setOnDismissListener { after?.invoke() }
             .show()
     }
 
     private fun ignoringBattery() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
 
-    private fun batteryDialog(after: (() -> Unit)? = null) {
+    private fun batteryDialog() {
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(L.t("Keep monitoring alive"))
             .setMessage(L.t("To record all night, Android must not stop SnoreLog in the background. Tap Open settings, then choose Battery > Unrestricted. Without it the phone may end monitoring during the night."))
             .setPositiveButton(L.t("Open settings")) { _, _ -> openAppSettings() }
             .setNeutralButton(L.t("Don't remind me")) { _, _ -> Settings(this).battNever = true }
             .setNegativeButton(L.t("Not now"), null)
-            .setOnDismissListener { after?.invoke() }
             .show()
     }
 
@@ -671,7 +682,8 @@ class MainActivity : AppCompatActivity() {
         super.onResume(); tick.run(); playTick.run()
         if (!cleaned) { // clean up once per app start, not only when a recording starts
             cleaned = true
-            try { val d = Db(this); Settings(this).let { if (it.autoClean) d.purge(it.retention, it.dataKeep, 3) }; d.close() } catch (_: Throwable) { }
+            val st = Settings(this)
+            if (st.autoClean) bg({ val d = Db(this); try { d.purge(st.retention, st.dataKeep, 3) } finally { d.close() } }) { refresh() }
         }
     }
     override fun onPause() {
@@ -752,7 +764,7 @@ class MainActivity : AppCompatActivity() {
         player = mp; current = e; tl.selId = e.id; tl.invalidate()
         playerCard.visibility = View.VISIBLE
         miniBar.visibility = if (tab == 0) View.VISIBLE else View.GONE
-        playerTitle.text = timeFmt.format(Date(e.ts)) + "  -  " + "%.1f".format(e.durMs / 1000.0) + " s" + (if (e.rej) "  (rejected)" else "")
+        playerTitle.text = timeFmt.format(Date(e.ts)) + "  -  " + "%.1f".format(Locale.US, e.durMs / 1000.0) + " s" + (if (e.rej) "  (rejected)" else "")
         infoTv.text = (if (e.rej) "${L.t("Rejected")}: ${L.t(e.reason)}. " else "") + scoreText(e).let { if (it.isEmpty()) "" else "$it  |  " } +
             L.t("trigger %.0f dBFS, peak %.0f dBFS".format(Locale.US, e.thr, e.peak))
         val d = Db(this); level.levels = d.levels(e.id); d.close()
@@ -819,20 +831,13 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(L.t("Cancel"), null)
             .setPositiveButton(L.t("Delete")) { _, _ ->
                 val ids = es.map { it.id }.toSet()
-                if (current?.id in ids) {
-                    player?.release(); player = null; current = null
-                    playerCard.visibility = View.GONE; miniBar.visibility = View.GONE
-                }
+                if (current?.id in ids) closePlayer()
                 val d = Db(this); d.deleteEvents(ids.toList()); d.close()
                 refresh()
             }.show()
     }
 
-    private fun scoreText(e: Ev): String {
-        val p = ArrayList<String>()
-        if (e.cls >= 0) p.add("AI %.2f".format(Locale.US, e.cls))
-        return p.joinToString(", ")
-    }
+    private fun scoreText(e: Ev): String = if (e.cls >= 0) "AI %.2f".format(Locale.US, e.cls) else ""
 
     private fun closePlayer() {
         enhancer?.release(); enhancer = null
@@ -1095,10 +1100,10 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(indent), dp(8), 0, dp(8))
             setBackgroundResource(ripple.resourceId); tag = setOf(e.id)
             setOnClickListener { load(e, listOf(e), false) }
-            addView(col(tv(timeFmt.format(Date(e.ts)), BODY), tv(if (e.hasClip) "%.0f dBFS".format(e.peak) else L.t("Clip deleted"), LABEL, sub)), LinearLayout.LayoutParams((dp(72) * resources.configuration.fontScale.coerceIn(1f, 1.6f)).toInt(), WRAP))
+            addView(col(tv(timeFmt.format(Date(e.ts)), BODY), tv(if (e.hasClip) "%.0f dBFS".format(Locale.US, e.peak) else L.t("Clip deleted"), LABEL, sub)), LinearLayout.LayoutParams((dp(72) * resources.configuration.fontScale.coerceIn(1f, 1.6f)).toInt(), WRAP))
             if (e.hasClip) addView(wave(lv(e), 0, e.id).apply { layoutParams = LinearLayout.LayoutParams(0, dp(22), 1f).apply { marginStart = dp(8); marginEnd = dp(8) } })
             else addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f))
-            addView(tv("%.0f s".format(e.durMs / 1000.0), BODY, sub))
+            addView(tv("%.0f s".format(Locale.US, e.durMs / 1000.0), BODY, sub))
             addView(tv(if (e.hasClip) "  >" else "", TITLE, primary))
         }
         fun chip(t: String, f: Int) = TextView(this).apply {
@@ -1123,8 +1128,8 @@ class MainActivity : AppCompatActivity() {
                     setOnClickListener { load(e, listOf(e), false) }
                 }
                 list.addView(LinearLayout(this).apply {
-                    addView(hl("Loudest", "%.0f dBFS".format(loud.peak), hmFmt.format(Date(loud.ts)) + ", " + "%.0f s".format(loud.durMs / 1000.0), loud), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = dp(4) })
-                    addView(hl("Longest", "%.0f s".format(long.durMs / 1000.0), hmFmt.format(Date(long.ts)) + ", " + "%.0f dBFS".format(long.peak), long), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(4) })
+                    addView(hl("Loudest", "%.0f dBFS".format(Locale.US, loud.peak), hmFmt.format(Date(loud.ts)) + ", " + "%.0f s".format(Locale.US, loud.durMs / 1000.0), loud), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = dp(4) })
+                    addView(hl("Longest", "%.0f s".format(Locale.US, long.durMs / 1000.0), hmFmt.format(Date(long.ts)) + ", " + "%.0f dBFS".format(Locale.US, long.peak), long), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(4) })
                 }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
             }
             list.addView(LinearLayout(this).apply {
@@ -1158,7 +1163,7 @@ class MainActivity : AppCompatActivity() {
                 addView(tv(if (open) "v  " else ">  ", TITLE, primary))
                 addView(col(tv(hmFmt.format(Date(g[0].ts))  + " - " + hmFmt.format(Date(end)), TITLE), tv("${g.size} events, ${"%.1f".format(Locale.US, mins)} min", LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
                 addView(wave(bars, dp(90)))
-                addView(tv("%.0f".format(g.maxOf { it.peak }), BODY, sub))
+                addView(tv("%.0f".format(Locale.US, g.maxOf { it.peak }), BODY, sub))
                 addView(tv("  \u25B6", TITLE, primary).apply {
                     setPadding(dp(8), dp(8), dp(4), dp(8))
                     setOnClickListener { val q = g.filter { it.hasClip }; if (q.isEmpty()) toast("Clip deleted, the event data is kept") else load(q[0], q, false) }
@@ -1181,6 +1186,7 @@ class MainActivity : AppCompatActivity() {
 
     /** [auto] = called by the timer: the heavy part (database, charts, lists) is skipped when nothing changed since the last run. */
     private fun refresh(auto: Boolean = false) {
+        if (Backup.restoring) return // the database file is being replaced
         val tz = java.util.TimeZone.getDefault(); timeFmt.timeZone = tz; hmFmt.timeZone = tz
         val st = Settings(this)
         val run = RecorderService.running
@@ -1277,9 +1283,9 @@ class MainActivity : AppCompatActivity() {
             val lc = ev.filter { it.hasClip }.maxByOrNull { it.peak }
             loudClip = lc; loudBtn.visibility = if (lc != null) View.VISIBLE else View.GONE
             loudBtn.text = "Play loudest clip"
-            statsTv.text = "${"%.1f".format(m)} min of snoring\n" +
-                "${ev.size} events, longest ${"%.0f".format(ev.maxOf { it.durMs } / 1000.0)} s\n" +
-                "Loudest ${"%.0f".format(peak)} dBFS" +
+            statsTv.text = "${"%.1f".format(Locale.US, m)} min of snoring\n" +
+                "${ev.size} events, longest ${"%.0f".format(Locale.US, ev.maxOf { it.durMs } / 1000.0)} s\n" +
+                "Loudest ${"%.0f".format(Locale.US, peak)} dBFS" +
                 (if (others.isNotEmpty() && others.average() > 0) "\n${"%+.1f".format(Locale.US, m - others.average())} min vs 7-night avg" else "")
         }
         ring.invalidate()
@@ -1288,16 +1294,16 @@ class MainActivity : AppCompatActivity() {
         val np = pauseAll.filter { Night.key(it.first) == selected }.sortedBy { it.first }
         tl.pauses = if (st.apnea) np else emptyList(); tl.invalidate()
         if (st.apnea && (np.isNotEmpty() || hrs > 0)) {
-            val idx = if (hrs > 0.1) "%.1f".format(np.size / hrs) else "-"
+            val idx = if (hrs > 0.1) "%.1f".format(Locale.US, np.size / hrs) else "-"
             pauseStats.removeAllViews(); pauseChips.removeAllViews()
             fun stat(v: String, l: String) = pauseStats.addView(col(
                 tv(v, M.style.TextAppearance_Material3_HeadlineSmall, pauseClr),
                 tv(l, LABEL, clr(M.attr.colorOnSurfaceVariant))), LinearLayout.LayoutParams(0, WRAP, 1f))
             stat("${np.size}", "Pauses")
-            if (np.isNotEmpty()) { stat(idx, "Per hour"); stat("${"%.0f".format(np.maxOf { it.second })} s", "Longest") }
+            if (np.isNotEmpty()) { stat(idx, "Per hour"); stat("${"%.0f".format(Locale.US, np.maxOf { it.second })} s", "Longest") }
             np.forEach { (ts, d) ->
                 pauseChips.addView(Chip(this).apply {
-                    text = "${hmFmt.format(Date(ts))} \u00b7 ${"%.0f".format(d)} s"
+                    text = "${hmFmt.format(Date(ts))} \u00b7 ${"%.0f".format(Locale.US, d)} s"
                     chipStrokeColor = ColorStateList.valueOf(pauseClr); chipStrokeWidth = dp(1).toFloat()
                     setOnClickListener { tl.focus(ts, (d * 1000).toLong()) }
                 }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(8) })
@@ -1324,7 +1330,7 @@ class MainActivity : AppCompatActivity() {
                 setBackgroundResource(ripple.resourceId); tag = setOf(e.id)
                 setOnClickListener { load(e, listOf(e), false) }
                 addView(col(tv(timeFmt.format(Date(e.ts)), TITLE), tv(L.t(e.reason) + scoreText(e).let { if (it.isEmpty()) "" else "  |  $it" }, LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
-                addView(tv("${"%.1f".format(e.durMs / 1000.0)} s   ${"%.0f".format(e.peak)} dBFS", BODY, sub))
+                addView(tv("${"%.1f".format(Locale.US, e.durMs / 1000.0)} s   ${"%.0f".format(Locale.US, e.peak)} dBFS", BODY, sub))
                 addView(tv("   >", TITLE, clr(M.attr.colorPrimary)))
             }
             rejList.addView(row)
@@ -1400,7 +1406,24 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    /** Runs [work] off the main thread (file and database work), then [done] on it if the screen is still there. */
+    private fun bg(work: () -> Unit, done: () -> Unit = {}) {
+        Thread {
+            try { work() } catch (t: Throwable) { Diag.log(this, "background task failed: " + t.javaClass.simpleName + " " + t.message) }
+            runOnUiThread { if (!isDestroyed) done() }
+        }.start()
+    }
+
     private fun export() {
+        var uris: ArrayList<Uri>? = null
+        bg({ uris = exportFiles() }) {
+            val u = uris ?: run { toast("Export failed"); return@bg }
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND_MULTIPLE).setType("text/csv")
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), L.t("Export")))
+        }
+    }
+
+    private fun exportFiles(): ArrayList<Uri> {
         val db = Db(this)
         val all = db.all(); val pauses = db.pauses(); val sess = db.sessions(); val tags = db.allTags()
         db.close()
@@ -1448,8 +1471,6 @@ class MainActivity : AppCompatActivity() {
                 ).joinToString(",")
             })
 
-        val uris = ArrayList(listOf(fn, fe, fp).map { FileProvider.getUriForFile(this, "$packageName.files", it) })
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND_MULTIPLE).setType("text/csv")
-            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), L.t("Export")))
+        return ArrayList(listOf(fn, fe, fp).map { FileProvider.getUriForFile(this, "$packageName.files", it) })
     }
 }

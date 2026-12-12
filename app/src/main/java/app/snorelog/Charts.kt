@@ -338,7 +338,7 @@ class BarChartView(c: Context) : View(c) {
             if (h > 0) cv.drawRoundRect(x0, bot - h, x1, bot, dp(3f), dp(3f), p)
             p.color = if (k == selected) on else sub
             cv.drawText((k % 100).toString(), (x0 + x1) / 2, height - dp(4f), p)
-            if (v > 0) cv.drawText("%.0f".format(v), (x0 + x1) / 2, bot - h - dp(3f), p)
+            if (v > 0) cv.drawText("%.0f".format(Locale.US, v), (x0 + x1) / 2, bot - h - dp(3f), p)
         }
     }
 

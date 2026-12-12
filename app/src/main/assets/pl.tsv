@@ -177,21 +177,15 @@ SnoreLog is not a medical device and does not diagnose sleep apnea or any other 
 ~Rejected: (\d+) clips, (.+)	Odrzucone: $1 nagrań, $2
 ~The system probably ended monitoring \(last activity (\d\d:\d\d)\)	System prawdopodobnie zakończył nasłuch (ostatnia aktywność $1)
 ~Android says: (.*)	Android informuje: $1
-~(.*)  \(latest\)	$1  (najnowsza)
 ~Loudest (-?[\d.,]+) dBFS	Najgłośniej $1 dBFS
-~Suspected pauses \(>=10 s\): (\d+) \((.+)/h\), longest (\d+) s	Podejrzane przerwy (>=10 s): $1 ($2/godz.), najdłuższa $3 s
-~Suspected pauses \(>=10 s\): (\d+) \((.+)/h\)	Podejrzane przerwy (>=10 s): $1 ($2/godz.)
 ~(.+): need more nights \((\d+) with / (\d+) without\)	$1: potrzeba więcej nocy ($2 z / $3 bez)
 ~(.+): ([\d.,]+) min with vs ([\d.,]+) min without	$1: $2 min z vs $3 min bez
-~(\d+) clips merged, tap to play all	$1 połączonych nagrań, dotknij, by odtworzyć wszystkie
 ~Delete (\d+) merged clips\?	Usunąć $1 połączonych nagrań?
 ~(.*)  \(rejected\)	$1  (odrzucone)
 ~Rejected: (.*)\. (.*)	Odrzucone: $1. $2
 ~Rejected: (.*)\.	Odrzucone: $1.
-~band (\d+)%	pasmo $1%
 ~AI ([\d.]+)	AI $1
 ~trigger (-?[\d.]+) dBFS, peak (-?[\d.]+) dBFS	próg $1 dBFS, szczyt $2 dBFS
-~EVENTS \((\d+)\)   (.)	ZDARZENIA ($1)   $2
 ~REJECTED BY FILTERS \((\d+)\)   (.)	ODRZUCONE PRZEZ FILTRY ($1)   $2
 ~Waiting: battery below (\d+)%	Czekam: bateria poniżej $1%
 ~Paused: phone is hot \((\d+) C\)	Wstrzymano: telefon jest gorący ($1 °C)
@@ -399,3 +393,6 @@ Stopped	Zatrzymane
 Off	Wył.
 The one-row widget is now just a moon icon (lit while armed) and the Arm/Stop button.	Widżet jednorzędowy to teraz tylko ikona księżyca (podświetlona, gdy nasłuch jest włączony) i przycisk Włącz/Stop.
 Faster and smoother: the main screen no longer reloads and redraws everything every 3 seconds, only when something changed. Clip sizes are measured once, the database has an index (added automatically on first start), and the widget reads only the last two nights.	Szybciej i płynniej: główny ekran nie wczytuje i nie rysuje wszystkiego co 3 sekundy, tylko gdy coś się zmieni. Rozmiary nagrań są mierzone raz, baza ma indeks (dodawany automatycznie przy pierwszym uruchomieniu), a widżet czyta tylko ostatnie dwie noce.
+Test mode is not available while recording	Tryb testowy jest niedostępny podczas nagrywania
+Export failed	Eksport nie powiódł się
+Fixes: the back gesture closes the app at once (tapping a notification or the widget no longer stacks extra copies of the screen), a crash-recovery path could delete the last saved clip, restoring a backup could clash with the screen refresh, the get-up limit label showed 15 min for lower values, and Test mode is blocked while recording. Cleanup and export no longer pause the screen.	Poprawki: gest wstecz od razu zamyka aplikację (dotknięcie powiadomienia lub widżetu nie tworzy już dodatkowych kopii ekranu), ścieżka odzyskiwania po błędzie mogła usunąć ostatnie zapisane nagranie, przywracanie kopii mogło kolidować z odświeżaniem ekranu, etykieta limitu wstawania pokazywała 15 min dla niższych wartości, a tryb testowy jest zablokowany podczas nagrywania. Czyszczenie i eksport nie zatrzymują już ekranu.
