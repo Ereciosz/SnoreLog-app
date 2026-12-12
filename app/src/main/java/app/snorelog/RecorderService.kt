@@ -148,8 +148,8 @@ class RecorderService : Service() {
             Diag.log(this@RecorderService, "auto-disarm: awake for $min min")
             val open = PendingIntent.getActivity(this@RecorderService, 3, Intent(this@RecorderService, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             getSystemService(NotificationManager::class.java).notify(3, Notification.Builder(this@RecorderService, Chan.AUTO)
-                .setSmallIcon(R.drawable.ic_night).setContentTitle(L.t("SnoreLog disarmed"))
-                .setContentText(L.t("You have been awake for $min min, so monitoring stopped."))
+                .setSmallIcon(R.drawable.ic_night).setContentTitle("SnoreLog disarmed")
+                .setContentText("You have been awake for $min min, so monitoring stopped.")
                 .setContentIntent(open).setAutoCancel(true).build())
             stopSelf()
         }
@@ -174,8 +174,8 @@ class RecorderService : Service() {
         Diag.log(this, "auto-disarm after alarm")
         val open = PendingIntent.getActivity(this, 7, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         getSystemService(NotificationManager::class.java).notify(3, Notification.Builder(this, Chan.AUTO)
-            .setSmallIcon(R.drawable.ic_night).setContentTitle(L.t("SnoreLog disarmed"))
-            .setContentText(L.t("You are up after your alarm, so monitoring stopped.")).setContentIntent(open).setAutoCancel(true).build())
+            .setSmallIcon(R.drawable.ic_night).setContentTitle("SnoreLog disarmed")
+            .setContentText("You are up after your alarm, so monitoring stopped.").setContentIntent(open).setAutoCancel(true).build())
         stopSelf()
     }
 
@@ -220,8 +220,8 @@ class RecorderService : Service() {
             Diag.log(this, "heat pause: %.1f C, thermal status %d".format(java.util.Locale.US, t, th))
             val open = PendingIntent.getActivity(this, 5, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             getSystemService(NotificationManager::class.java).notify(5, Notification.Builder(this, Chan.HEAT)
-                .setSmallIcon(R.drawable.ic_night).setContentTitle(L.t("Phone is hot - recording paused"))
-                .setContentText(L.t("%.1f C. Recording resumes when it cools down.".format(java.util.Locale.US, t)))
+                .setSmallIcon(R.drawable.ic_night).setContentTitle("Phone is hot - recording paused")
+                .setContentText("%.1f C. Recording resumes when it cools down.".format(java.util.Locale.US, t))
                 .setContentIntent(open).setAutoCancel(true).build())
             handler.postDelayed(heatCheck, 60_000L)
         }
@@ -278,10 +278,10 @@ class RecorderService : Service() {
         @Suppress("DEPRECATION")
         return Notification.Builder(this, "rec")
             .setSmallIcon(R.drawable.ic_night)
-            .setContentTitle(L.t(title))
-            .setContentText(L.t(text))
+            .setContentTitle(title)
+            .setContentText(text)
             .setContentIntent(openPi)
-            .addAction(android.R.drawable.ic_media_pause, L.t("Disarm"), stopPi)
+            .addAction(android.R.drawable.ic_media_pause, "Disarm", stopPi)
             .setOngoing(true)
             .build()
     }
@@ -297,7 +297,7 @@ class RecorderService : Service() {
         if (running) return START_STICKY
 
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("rec", L.t("Snore monitoring"), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel("rec", "Snore monitoring", NotificationManager.IMPORTANCE_LOW))
         Chan.create(this)
         nm.cancel(2)
         if (intent == null) Diag.log(this, "restarted by system (sticky)")
@@ -307,8 +307,8 @@ class RecorderService : Service() {
             Diag.log(this, "cannot start foreground after restart: " + t.javaClass.simpleName)
             val pi = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             nm.notify(2, androidx.core.app.NotificationCompat.Builder(this, Chan.STOPPED)
-                .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle(L.t("SnoreLog was stopped by the system"))
-                .setContentText(L.t("Tap to open and arm again")).setContentIntent(pi).setAutoCancel(true).build())
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("SnoreLog was stopped by the system")
+                .setContentText("Tap to open and arm again").setContentIntent(pi).setAutoCancel(true).build())
             stopSelf(); return START_NOT_STICKY
         }
         running = true
@@ -502,8 +502,8 @@ class RecorderService : Service() {
                 if (Settings(this).batteryMode) {
                     val open = PendingIntent.getActivity(this, 6, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
                     getSystemService(NotificationManager::class.java).notify(6, Notification.Builder(this, Chan.AUTO)
-                        .setSmallIcon(R.drawable.ic_night).setContentTitle(L.t("Battery low - recording stopped"))
-                        .setContentText(L.t("Below ${Settings(this).batteryFloor}%. Connect the charger to resume."))
+                        .setSmallIcon(R.drawable.ic_night).setContentTitle("Battery low - recording stopped")
+                        .setContentText("Below ${Settings(this).batteryFloor}%. Connect the charger to resume.")
                         .setContentIntent(open).setAutoCancel(true).build())
                 }
                 want = false; recStop = true
@@ -512,8 +512,8 @@ class RecorderService : Service() {
                 Diag.log(this, "12 h limit reached, stopping")
                 val open = PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
                 getSystemService(NotificationManager::class.java).notify(3, Notification.Builder(this, Chan.AUTO)
-                    .setSmallIcon(R.drawable.ic_night).setContentTitle(L.t("SnoreLog stopped"))
-                    .setContentText(L.t("Reached the 12 h recording limit.")).setContentIntent(open).setAutoCancel(true).build())
+                    .setSmallIcon(R.drawable.ic_night).setContentTitle("SnoreLog stopped")
+                    .setContentText("Reached the 12 h recording limit.").setContentIntent(open).setAutoCancel(true).build())
                 want = false; stopSelf(); break
             }
 

@@ -74,13 +74,13 @@ object Widget {
         if (mode != COMPACT) v.setTextViewText(R.id.w_big, d.big)
         if (mode == COMPACT) {
             v.setInt(R.id.w_icon, "setColorFilter", ctx.getColor(if (d.running) R.color.w_btn else R.color.w_sub))
-            v.setContentDescription(R.id.w_icon, L.t(d.status))
-            v.setTextViewText(R.id.w_btn, L.t(if (d.running) "Stop" else "Arm"))
+            v.setContentDescription(R.id.w_icon, d.status)
+            v.setTextViewText(R.id.w_btn, (if (d.running) "Stop" else "Arm"))
         } else {
-            v.setTextViewText(R.id.w_status, "SnoreLog - " + L.t(d.status))
-            v.setTextViewText(R.id.w_detail, L.t(d.detail))
-            if (mode == WIDE) v.setTextViewText(R.id.w_stats, L.t(d.stats))
-            v.setTextViewText(R.id.w_btn, L.t(if (d.running) "Disarm" else "Arm"))
+            v.setTextViewText(R.id.w_status, "SnoreLog - " + d.status)
+            v.setTextViewText(R.id.w_detail, d.detail)
+            if (mode == WIDE) v.setTextViewText(R.id.w_stats, d.stats)
+            v.setTextViewText(R.id.w_btn, (if (d.running) "Disarm" else "Arm"))
         }
         v.setInt(R.id.w_btn, "setBackgroundResource", if (d.running) R.drawable.widget_btn2 else R.drawable.widget_btn)
         v.setTextColor(R.id.w_btn, ctx.getColor(if (d.running) R.color.w_btn2_on else R.color.w_btn_on))

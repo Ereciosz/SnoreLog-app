@@ -22,9 +22,9 @@ object Chan {
 
     fun create(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(STOPPED, L.t("Stopped by the system"), NotificationManager.IMPORTANCE_LOW).apply { description = L.t("Monitoring was ended by Android or the watchdog found it not running") })
-        nm.createNotificationChannel(NotificationChannel(HEAT, L.t("Phone too hot"), NotificationManager.IMPORTANCE_LOW).apply { description = L.t("Recording paused because the phone got hot") })
-        nm.createNotificationChannel(NotificationChannel(AUTO, L.t("Auto-disarm and limits"), NotificationManager.IMPORTANCE_LOW).apply { description = L.t("Disarmed because you were awake, or the 12 h limit was reached") })
+        nm.createNotificationChannel(NotificationChannel(STOPPED, "Stopped by the system", NotificationManager.IMPORTANCE_LOW).apply { description = "Monitoring was ended by Android or the watchdog found it not running" })
+        nm.createNotificationChannel(NotificationChannel(HEAT, "Phone too hot", NotificationManager.IMPORTANCE_LOW).apply { description = "Recording paused because the phone got hot" })
+        nm.createNotificationChannel(NotificationChannel(AUTO, "Auto-disarm and limits", NotificationManager.IMPORTANCE_LOW).apply { description = "Disarmed because you were awake, or the 12 h limit was reached" })
         nm.deleteNotificationChannel("alert")
         nm.deleteNotificationChannel("status")
     }
@@ -62,8 +62,8 @@ class WatchdogReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             nm.notify(2, NotificationCompat.Builder(ctx, Chan.STOPPED)
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                .setContentTitle(L.t("SnoreLog was stopped by the system"))
-                .setContentText(L.t("Tap to open and arm again"))
+                .setContentTitle("SnoreLog was stopped by the system")
+                .setContentText("Tap to open and arm again")
                 .setContentIntent(open).setAutoCancel(true).build())
         }
         Watchdog.schedule(ctx)
@@ -86,7 +86,7 @@ class BedsideActivity : AppCompatActivity() {
         val root = FrameLayout(this).apply {
             setBackgroundColor(0xFF000000.toInt())
             addView(TextView(context).apply {
-                text = L.t("Bedside mode - long-press to exit")
+                text = "Bedside mode - long-press to exit"
                 setTextColor(0xFF2A2A2A.toInt()); textSize = 12f
             }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
             setOnLongClickListener { finish(); true }

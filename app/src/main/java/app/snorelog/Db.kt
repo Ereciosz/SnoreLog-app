@@ -312,10 +312,6 @@ class Settings(c: Context) {
         get() = p.getInt("bd", 12)
         set(v) { p.edit().putInt("bd", v).apply() }
 
-    var lang: Int // 0 = follow phone, 1 = English, 2 = Polish
-        get() = p.getInt("lg", 0)
-        set(v) { p.edit().putInt("lg", v).apply() }
-
     var fart: Boolean
         get() = p.getBoolean("ft", false)
         set(v) { p.edit().putBoolean("ft", v).apply() }

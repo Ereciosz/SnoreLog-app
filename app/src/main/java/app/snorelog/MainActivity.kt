@@ -123,12 +123,12 @@ class MainActivity : AppCompatActivity() {
     private val showScoreInfo = Runnable {
         val r = lastScore ?: return@Runnable
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.f("Score %d", r.score))
+            .setTitle(String.format(Locale.US, "Score %d", r.score))
             .setMessage(
-                L.f("Snoring: %.1f min of %.0f min recorded (%.0f%%): -%d points", r.snoreMin, r.recMin, r.pct, r.snorePenalty) + "\n" +
-                L.f("Loudness: 95th percentile peak %.0f dBFS: -%d points", r.p95, r.loudPenalty) + "\n\n" +
-                L.t("Score = 100 - 1.5 x snoring % - loudness penalty (up to 15). A 95th percentile peak of -40 dBFS or quieter costs nothing, -10 dBFS or louder costs 15."))
-            .setPositiveButton(L.t("Close"), null).show()
+                String.format(Locale.US, "Snoring: %.1f min of %.0f min recorded (%.0f%%): -%d points", r.snoreMin, r.recMin, r.pct, r.snorePenalty) + "\n" +
+                String.format(Locale.US, "Loudness: 95th percentile peak %.0f dBFS: -%d points", r.p95, r.loudPenalty) + "\n\n" +
+                "Score = 100 - 1.5 x snoring % - loudness penalty (up to 15). A 95th percentile peak of -40 dBFS or quieter costs nothing, -10 dBFS or louder costs 15.")
+            .setPositiveButton("Close", null).show()
     }
     private lateinit var tl: TimelineView
     private lateinit var bars: BarChartView
@@ -174,7 +174,7 @@ class MainActivity : AppCompatActivity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun fmtMs(ms: Int) = "%d:%02d".format(Locale.US, ms / 60000, (ms / 1000) % 60)
     private fun clr(attr: Int) = MaterialColors.getColor(this, attr, Color.GRAY)
-    private fun toast(t: String) = Toast.makeText(this, L.t(t), Toast.LENGTH_SHORT).show()
+    private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_SHORT).show()
     private fun tv(t: String, style: Int, color: Int? = null) = TextView(this).apply {
         text = t; setTextAppearance(style); if (color != null) setTextColor(color)
     }
@@ -260,7 +260,7 @@ class MainActivity : AppCompatActivity() {
         tagBtn = MaterialButton(this, null, M.attr.materialButtonOutlinedStyle).apply {
             setIconResource(R.drawable.ic_tag); iconPadding = 0; minWidth = 0; minimumWidth = 0
             setPadding(dp(14), paddingTop, dp(14), paddingBottom)
-            contentDescription = L.t("Tags for this night")
+            contentDescription = "Tags for this night"
             setOnClickListener { tagsDialog() }
         }
         val nav = LinearLayout(this).apply {
@@ -287,7 +287,7 @@ class MainActivity : AppCompatActivity() {
         pauseStats = LinearLayout(this).apply { setPadding(0, dp(4), 0, dp(8)) }
         pauseChips = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         pauseBox = col(
-            tv(L.t("Suspected pauses (>=10 s)").uppercase(), LABEL, pauseClr).apply { setPadding(0, dp(16), 0, 0) },
+            tv("Suspected pauses (>=10 s)".uppercase(), LABEL, pauseClr).apply { setPadding(0, dp(16), 0, 0) },
             pauseStats,
             HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(pauseChips) },
             tv("Tap a time to zoom the timeline to it.", LABEL, clr(M.attr.colorOnSurfaceVariant)).apply { setPadding(0, dp(4), 0, 0) }
@@ -314,7 +314,7 @@ class MainActivity : AppCompatActivity() {
             addView(playBtn, LinearLayout.LayoutParams(WRAP, WRAP))
             addView(seek, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
             addView(timeTv, LinearLayout.LayoutParams(WRAP, WRAP))
-            addView(button("\u2715", true) { closePlayer() }.apply { minWidth = 0; minimumWidth = 0; contentDescription = L.t("Close player") },
+            addView(button("\u2715", true) { closePlayer() }.apply { minWidth = 0; minimumWidth = 0; contentDescription = "Close player" },
                 LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(8) })
         }
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -428,9 +428,7 @@ class MainActivity : AppCompatActivity() {
         fun page(vararg v: View) = col(*v).apply { visibility = View.GONE }
         val subPages = listOf(
             page(card(
-                tv("Language", BODY),
-                toggleGroup(listOf("System", "English", "Polski"), st.lang) { st.lang = it; L.mode = it; recreate() },
-                tv("Theme", BODY).apply { setPadding(0, dp(12), 0, 0) },
+                tv("Theme", BODY),
                 toggleGroup(THEMES, st.themeMode) { st.themeMode = it; AppCompatDelegate.setDefaultNightMode(Look.delegateMode(it)); recreate() },
                 tv("OLED: pure black background, saves power on OLED screens.", LABEL, sub).apply { setPadding(0, dp(4), 0, 0) },
                 switch("High contrast", st.contrast) { st.contrast = it; recreate() }.apply { setPadding(0, dp(12), 0, dp(2)) },
@@ -543,13 +541,13 @@ class MainActivity : AppCompatActivity() {
         val subTitles = listOf("Appearance", "Schedule", "Detection", "Reliability", "Storage & data", "About")
         val subSums = subTitles.map { tv("", LABEL, sub) }
         subSummaries = {
-            val on = { b: Boolean -> L.t(if (b) "on" else "off") }
-            subSums[0].text = L.f("%s theme, dynamic colours %s", L.t(THEMES[st.themeMode.coerceIn(0, THEMES.size - 1)]), on(st.dynamic && !st.contrast)) + (if (st.contrast) ", " + L.t("high contrast") else "")
-            subSums[1].text = L.f("Alarm disarm %s, screen-off only %s", on(st.alarmOn), on(st.screenOffOnly))
-            subSums[2].text = L.f("Trigger +%d dB, AI score %.2f", st.margin, st.aiPct / 100.0)
-            subSums[3].text = L.f("Watchdog %s, bedside mode, battery settings", on(st.watchdog))
-            subSums[4].text = L.f("Keep %d days, rejected clips %s", st.retention, on(st.keepRej))
-            subSums[5].text = L.f("Version %s, privacy, log, licences", versionName)
+            val on = { b: Boolean -> (if (b) "on" else "off") }
+            subSums[0].text = String.format(Locale.US, "%s theme, dynamic colours %s", (THEMES[st.themeMode.coerceIn(0, THEMES.size - 1)]), on(st.dynamic && !st.contrast)) + (if (st.contrast) ", " + "high contrast" else "")
+            subSums[1].text = String.format(Locale.US, "Alarm disarm %s, screen-off only %s", on(st.alarmOn), on(st.screenOffOnly))
+            subSums[2].text = String.format(Locale.US, "Trigger +%d dB, AI score %.2f", st.margin, st.aiPct / 100.0)
+            subSums[3].text = String.format(Locale.US, "Watchdog %s, bedside mode, battery settings", on(st.watchdog))
+            subSums[4].text = String.format(Locale.US, "Keep %d days, rejected clips %s", st.retention, on(st.keepRej))
+            subSums[5].text = String.format(Locale.US, "Version %s, privacy, log, licences", versionName)
         }
         subSummaries()
         settingsHome = LinearLayout(this).apply {
@@ -590,10 +588,10 @@ class MainActivity : AppCompatActivity() {
         toggleBtn.strokeWidth = dp(2); toggleBtn.strokeColor = ColorStateList.valueOf(clr(M.attr.colorPrimary))
 
         bottomNav = BottomNavigationView(this).apply {
-            menu.add(Menu.NONE, 0, Menu.NONE, L.t("Night")).setIcon(R.drawable.ic_night)
-            menu.add(Menu.NONE, 1, Menu.NONE, L.t("Trends")).setIcon(R.drawable.ic_trends)
-            menu.add(Menu.NONE, 3, Menu.NONE, L.t("Stats")).setIcon(R.drawable.ic_stats)
-            menu.add(Menu.NONE, 2, Menu.NONE, L.t("Settings")).setIcon(R.drawable.ic_settings)
+            menu.add(Menu.NONE, 0, Menu.NONE, "Night").setIcon(R.drawable.ic_night)
+            menu.add(Menu.NONE, 1, Menu.NONE, "Trends").setIcon(R.drawable.ic_trends)
+            menu.add(Menu.NONE, 3, Menu.NONE, "Stats").setIcon(R.drawable.ic_stats)
+            menu.add(Menu.NONE, 2, Menu.NONE, "Settings").setIcon(R.drawable.ic_settings)
             setOnItemSelectedListener { showTab(it.itemId); true }
             // Slimmer bar than the Material default (80 dp).
             minimumHeight = dp(56); itemPaddingTop = dp(6); itemPaddingBottom = dp(6); itemActiveIndicatorHeight = dp(28)
@@ -651,7 +649,7 @@ class MainActivity : AppCompatActivity() {
             if (!st.battIntro && !ignoringBattery()) { st.battIntro = true; batteryDialog() }
             else st.battIntro = true
         }
-        if (upgraded) { newTv.text = L.t(Changelog.latest()); newCard.visibility = View.VISIBLE; L.walk(newCard) }
+        if (upgraded) { newTv.text = Changelog.latest(); newCard.visibility = View.VISIBLE }
         rest()
     }
 
@@ -659,7 +657,7 @@ class MainActivity : AppCompatActivity() {
         val t = TextView(this).apply { text = Changelog.text(); setPadding(dp(24), dp(8), dp(24), dp(8)); textSize = 15f; setLineSpacing(0f, 1.2f) }
         val sv = android.widget.ScrollView(this).apply { addView(t) }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.t("What's new"))
+            .setTitle("What's new")
             .setView(sv)
             .setPositiveButton("OK", null)
             .show()
@@ -669,11 +667,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun batteryDialog() {
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.t("Keep monitoring alive"))
-            .setMessage(L.t("To record all night, Android must not stop SnoreLog in the background. Tap Open settings, then choose Battery > Unrestricted. Without it the phone may end monitoring during the night."))
-            .setPositiveButton(L.t("Open settings")) { _, _ -> openAppSettings() }
-            .setNeutralButton(L.t("Don't remind me")) { _, _ -> Settings(this).battNever = true }
-            .setNegativeButton(L.t("Not now"), null)
+            .setTitle("Keep monitoring alive")
+            .setMessage("To record all night, Android must not stop SnoreLog in the background. Tap Open settings, then choose Battery > Unrestricted. Without it the phone may end monitoring during the night.")
+            .setPositiveButton("Open settings") { _, _ -> openAppSettings() }
+            .setNeutralButton("Don't remind me") { _, _ -> Settings(this).battNever = true }
+            .setNegativeButton("Not now", null)
             .show()
     }
 
@@ -710,10 +708,9 @@ class MainActivity : AppCompatActivity() {
         settingsHome.visibility = if (i < 0) View.VISIBLE else View.GONE
         subPages.forEachIndexed { j, p -> p.visibility = if (j == i) View.VISIBLE else View.GONE }
         if (i < 0) subSummaries()
-        toolbar.title = if (i >= 0 && tab == 2) L.t(subTitles[i]) else "SnoreLog"
+        toolbar.title = if (i >= 0 && tab == 2) (subTitles[i]) else "SnoreLog"
         if (i >= 0 && tab == 2) toolbar.setNavigationIcon(R.drawable.ic_back) else toolbar.navigationIcon = null
         backCb.isEnabled = i >= 0 && tab == 2
-        L.walk(rootView)
     }
 
     private fun shift(d: Int) {
@@ -725,9 +722,9 @@ class MainActivity : AppCompatActivity() {
     private fun tagsDialog() {
         val on = BooleanArray(TAGS.size) { TAGS[it] in tagsNow }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.t("Tags for this night"))
-            .setMultiChoiceItems(TAGS.map { L.t(it) }.toTypedArray(), on) { _, i, _ -> toggleTag(TAGS[i]) }
-            .setPositiveButton(L.t("Done"), null)
+            .setTitle("Tags for this night")
+            .setMultiChoiceItems(TAGS.map { it }.toTypedArray(), on) { _, i, _ -> toggleTag(TAGS[i]) }
+            .setPositiveButton("Done", null)
             .show()
     }
 
@@ -767,8 +764,8 @@ class MainActivity : AppCompatActivity() {
         playerCard.visibility = View.VISIBLE
         miniBar.visibility = if (tab == 0) View.VISIBLE else View.GONE
         playerTitle.text = timeFmt.format(Date(e.ts)) + "  -  " + "%.1f".format(Locale.US, e.durMs / 1000.0) + " s" + (if (e.rej) "  (rejected)" else "")
-        infoTv.text = (if (e.rej) "${L.t("Rejected")}: ${L.t(e.reason)}. " else "") + scoreText(e).let { if (it.isEmpty()) "" else "$it  |  " } +
-            L.t("trigger %.0f dBFS, peak %.0f dBFS".format(Locale.US, e.thr, e.peak))
+        infoTv.text = (if (e.rej) "Rejected: ${e.reason}. " else "") + scoreText(e).let { if (it.isEmpty()) "" else "$it  |  " } +
+            ("trigger %.0f dBFS, peak %.0f dBFS".format(Locale.US, e.thr, e.peak))
         val d = Db(this); level.levels = d.levels(e.id); d.close()
         level.thr = if (e.thr != 0.0) e.thr.toFloat() else Float.NaN
         level.cursor = 0f; level.invalidate()
@@ -823,15 +820,14 @@ class MainActivity : AppCompatActivity() {
         rejHead.text = "REJECTED BY FILTERS ($rejCount)   " + if (rejOpen) "\u25B4" else "\u25BE"
         list.visibility = if (evOpen) View.VISIBLE else View.GONE
         rejBody.visibility = if (rejOpen) View.VISIBLE else View.GONE
-        L.walk(rootView)
     }
 
     private fun confirmDelete(es: List<Ev>) {
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.t(if (es.size == 1) "Delete this clip?" else "Delete ${es.size} merged clips?"))
-            .setMessage(L.t("The recording is removed from the phone and cannot be recovered."))
-            .setNegativeButton(L.t("Cancel"), null)
-            .setPositiveButton(L.t("Delete")) { _, _ ->
+            .setTitle(if (es.size == 1) "Delete this clip?" else "Delete ${es.size} merged clips?")
+            .setMessage("The recording is removed from the phone and cannot be recovered.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete") { _, _ ->
                 val ids = es.map { it.id }.toSet()
                 if (current?.id in ids) closePlayer()
                 val d = Db(this); d.deleteEvents(ids.toList()); d.close()
@@ -859,7 +855,7 @@ class MainActivity : AppCompatActivity() {
         try {
             val uri = FileProvider.getUriForFile(this, "$packageName.files", File(e.path))
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("audio/mp4")
-                .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), L.t("Share clip")))
+                .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share clip"))
         } catch (x: Exception) { toast("Cannot share this clip") }
     }
 
@@ -941,7 +937,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         fun goNight(k: Int) { selected = k; cal.month = Night.cal(k); bottomNav.selectedItemId = 0 }
-        val dFmt = SimpleDateFormat("d MMM", L.locale())
+        val dFmt = SimpleDateFormat("d MMM", Locale.ENGLISH)
         fun dayOf(k: Int) = dFmt.format(Night.cal(k).time)
 
         // Nights inside the period (a night counts when it has events or at least 30 min of recording, like the Trends score).
@@ -960,7 +956,7 @@ class MainActivity : AppCompatActivity() {
         val nights = allKeys.filter { it >= from }.mapNotNull { night(it) }
         if (nights.isEmpty()) {
             statsBox.addView(card(tv("Not enough data yet. Stats appear after the first recorded night.", BODY, sub)))
-            L.walk(statsBox); return
+            return
         }
 
         val evAll = nights.flatMap { it.evs }
@@ -990,9 +986,9 @@ class MainActivity : AppCompatActivity() {
         val sharePct = if (totRec > 0) (100.0 * totSnore / totRec).coerceIn(0.0, 100.0) else 0.0
         val shareDonut = DonutView(this).apply {
             slices = listOf(
-                DonutView.Slice(L.t("Snoring"), sharePct, clr(M.attr.colorPrimary), "%.1f%%".format(Locale.US, sharePct)),
-                DonutView.Slice(L.t("Quiet"), 100.0 - sharePct, clr(M.attr.colorOutline), "%.1f%%".format(Locale.US, 100.0 - sharePct)))
-            center = "%.1f%%".format(Locale.US, sharePct); centerSub = L.t("snoring")
+                DonutView.Slice("Snoring", sharePct, clr(M.attr.colorPrimary), "%.1f%%".format(Locale.US, sharePct)),
+                DonutView.Slice("Quiet", 100.0 - sharePct, clr(M.attr.colorOutline), "%.1f%%".format(Locale.US, 100.0 - sharePct)))
+            center = "%.1f%%".format(Locale.US, sharePct); centerSub = "snoring"
         }
         statsBox.addView(card(sec("Share of recorded time"), shareDonut))
 
@@ -1002,10 +998,10 @@ class MainActivity : AppCompatActivity() {
         val nBad = nights.size - nGood - nMid
         val bandDonut = DonutView(this).apply {
             slices = listOf(
-                DonutView.Slice(L.t("Good (70+)"), nGood.toDouble(), Pal.good, "$nGood"),
-                DonutView.Slice(L.t("Medium (40-69)"), nMid.toDouble(), Pal.mid, "$nMid"),
-                DonutView.Slice(L.t("Poor (<40)"), nBad.toDouble(), Pal.bad, "$nBad"))
-            center = "${nights.size}"; centerSub = L.t("nights")
+                DonutView.Slice("Good (70+)", nGood.toDouble(), Pal.good, "$nGood"),
+                DonutView.Slice("Medium (40-69)", nMid.toDouble(), Pal.mid, "$nMid"),
+                DonutView.Slice("Poor (<40)", nBad.toDouble(), Pal.bad, "$nBad"))
+            center = "${nights.size}"; centerSub = "nights"
         }
         statsBox.addView(card(sec("Nights by score"), bandDonut))
 
@@ -1029,7 +1025,7 @@ class MainActivity : AppCompatActivity() {
         val wSum = DoubleArray(8); val wCnt = IntArray(8)
         nights.forEach { n -> val d = Night.cal(n.k).get(Calendar.DAY_OF_WEEK); wSum[d] += n.r.score.toDouble(); wCnt[d]++ }
         val order = listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY)
-        val wk = java.text.DateFormatSymbols(L.locale()).shortWeekdays
+        val wk = java.text.DateFormatSymbols(Locale.ENGLISH).shortWeekdays
         val weekChart = ColumnsView(this).apply {
             labels = order.map { wk[it].trimEnd('.').take(3) }
             values = order.map { if (wCnt[it] > 0) wSum[it] / wCnt[it] else 0.0 }
@@ -1051,8 +1047,8 @@ class MainActivity : AppCompatActivity() {
         val tagRows = TAGS.map { t ->
             val w = nights.filter { t in (tagsMap[it.k] ?: emptySet()) }
             val wo = nights.filter { t !in (tagsMap[it.k] ?: emptySet()) }
-            if (w.size < 2 || wo.size < 2) TagCompareView.Row(L.t(t), "", null, null, L.t("need more nights (${w.size} with / ${wo.size} without)"))
-            else TagCompareView.Row(L.t(t), "%.1f vs %.1f min".format(Locale.US, w.map { it.r.snoreMin }.average(), wo.map { it.r.snoreMin }.average()),
+            if (w.size < 2 || wo.size < 2) TagCompareView.Row(t, "", null, null, "need more nights (${w.size} with / ${wo.size} without)")
+            else TagCompareView.Row(t, "%.1f vs %.1f min".format(Locale.US, w.map { it.r.snoreMin }.average(), wo.map { it.r.snoreMin }.average()),
                 w.map { it.r.score }.average(), wo.map { it.r.score }.average(), "")
         }
         val tagChart = TagCompareView(this).apply { rows = tagRows }
@@ -1070,7 +1066,6 @@ class MainActivity : AppCompatActivity() {
                     tile(if (pn.isEmpty()) "-" else "%.0f s".format(Locale.US, pn.maxOf { it.second }), "Longest")),
                 cap("Experimental. Not a medical device.")))
         }
-        L.walk(statsBox)
     }
 
     private var lastEv: List<Ev> = emptyList()
@@ -1105,7 +1100,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(indent), dp(8), 0, dp(8))
             setBackgroundResource(ripple.resourceId); tag = setOf(e.id)
             setOnClickListener { load(e, listOf(e), false) }
-            addView(col(tv(timeFmt.format(Date(e.ts)), BODY), tv(if (e.hasClip) "%.0f dBFS".format(Locale.US, e.peak) else L.t("Clip deleted"), LABEL, sub)), LinearLayout.LayoutParams((dp(72) * resources.configuration.fontScale.coerceIn(1f, 1.6f)).toInt(), WRAP))
+            addView(col(tv(timeFmt.format(Date(e.ts)), BODY), tv(if (e.hasClip) "%.0f dBFS".format(Locale.US, e.peak) else "Clip deleted", LABEL, sub)), LinearLayout.LayoutParams((dp(72) * resources.configuration.fontScale.coerceIn(1f, 1.6f)).toInt(), WRAP))
             if (e.hasClip) addView(wave(lv(e), 0, e.id).apply { layoutParams = LinearLayout.LayoutParams(0, dp(22), 1f).apply { marginStart = dp(8); marginEnd = dp(8) } })
             else addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f))
             addView(tv("%.0f s".format(Locale.US, e.durMs / 1000.0), BODY, sub))
@@ -1210,12 +1205,12 @@ class MainActivity : AppCompatActivity() {
         val quiet = getSystemService(NotificationManager::class.java).currentInterruptionFilter.let {
             it == NotificationManager.INTERRUPTION_FILTER_PRIORITY || it == NotificationManager.INTERRUPTION_FILTER_NONE || it == NotificationManager.INTERRUPTION_FILTER_ALARMS
         } || getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_SILENT
-        soundTv.text = L.t(if (quiet) "Silent or Do Not Disturb: good" else "Sounds or vibration are on: they may be recorded as snoring")
+        soundTv.text = if (quiet) "Silent or Do Not Disturb: good" else "Sounds or vibration are on: they may be recorded as snoring"
         soundTv.setTextColor(clr(if (quiet) M.attr.colorOnSurface else M.attr.colorError))
         val pm = getSystemService(PowerManager::class.java)
-        batteryTv.text = L.t(if (pm.isIgnoringBatteryOptimizations(packageName)) "Battery optimisation: off for this app (good)"
+        batteryTv.text = (if (pm.isIgnoringBatteryOptimizations(packageName)) "Battery optimisation: off for this app (good)"
             else "Battery optimisation: on (the system may stop monitoring)") +
-            (if (pm.isPowerSaveMode) "\n" + L.t("Battery Saver is on (it may stop monitoring)") else "")
+            (if (pm.isPowerSaveMode) "\n" + "Battery Saver is on (it may stop monitoring)" else "")
 
         val sigDb = Db(this)
         val sig = try { sigDb.signature() } finally { sigDb.close() }
@@ -1257,10 +1252,10 @@ class MainActivity : AppCompatActivity() {
         }
         val byScore = st.trendScore
         val trend: Map<Int, Double> = if (byScore) (byNightW.keys + sessMinW.keys).mapNotNull { k -> scoreOf(k)?.let { k to it } }.toMap() else minsW
-        trendTitle.text = L.t(if (byScore) "Last 14 nights - sleep score" else "Last 14 nights - minutes of snoring").uppercase()
+        trendTitle.text = (if (byScore) "Last 14 nights - sleep score" else "Last 14 nights - minutes of snoring").uppercase()
         cal.fixedMax = if (byScore) 100.0 else 0.0; bars.fixedMax = cal.fixedMax
         cal.data = trend; cal.selected = selected; cal.invalidate()
-        monthLabel.text = SimpleDateFormat("LLLL yyyy", L.locale()).format(cal.month.time)
+        monthLabel.text = SimpleDateFormat("LLLL yyyy", Locale.ENGLISH).format(cal.month.time)
         val today = Night.cal(Night.key(System.currentTimeMillis()))
         bars.nights = (13 downTo 0).map { i ->
             val c = today.clone() as Calendar; c.add(Calendar.DAY_OF_MONTH, -i)
@@ -1270,7 +1265,7 @@ class MainActivity : AppCompatActivity() {
         statsData = StatsIn(st, byNightW, sessMinW, tagsMap, pauseAll)
         if (tab == 3) fillStats(st, byNightW, sessMinW, tagsMap, pauseAll)
 
-        navTitle.text = SimpleDateFormat("EEE d MMM", L.locale()).format(Night.cal(selected).time)
+        navTitle.text = SimpleDateFormat("EEE d MMM", Locale.ENGLISH).format(Night.cal(selected).time)
         val ev = (byNight[selected] ?: emptyList()).sortedBy { it.ts }
         tl.events = ev; tl.key = selected
 
@@ -1335,7 +1330,7 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(10))
                 setBackgroundResource(ripple.resourceId); tag = setOf(e.id)
                 setOnClickListener { load(e, listOf(e), false) }
-                addView(col(tv(timeFmt.format(Date(e.ts)), TITLE), tv(L.t(e.reason) + scoreText(e).let { if (it.isEmpty()) "" else "  |  $it" }, LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(col(tv(timeFmt.format(Date(e.ts)), TITLE), tv(e.reason + scoreText(e).let { if (it.isEmpty()) "" else "  |  $it" }, LABEL, sub)), LinearLayout.LayoutParams(0, WRAP, 1f))
                 addView(tv("${"%.1f".format(Locale.US, e.durMs / 1000.0)} s   ${"%.0f".format(Locale.US, e.peak)} dBFS", BODY, sub))
                 addView(tv("   >", TITLE, clr(M.attr.colorPrimary)))
             }
@@ -1367,8 +1362,8 @@ class MainActivity : AppCompatActivity() {
     private fun showLog() {
         val t = tv(Diag.read(this, 120), LABEL).apply { setPadding(dp(20), dp(8), dp(20), dp(8)); setTextIsSelectable(true) }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.t("Diagnostics")).setView(ScrollView(this).apply { addView(t) })
-            .setPositiveButton(L.t("Close"), null).show()
+            .setTitle("Diagnostics").setView(ScrollView(this).apply { addView(t) })
+            .setPositiveButton("Close", null).show()
     }
 
     private fun shareLog() {
@@ -1376,7 +1371,7 @@ class MainActivity : AppCompatActivity() {
         if (!f.exists()) { toast("Log is empty"); return }
         val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), L.t("Share log")))
+            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share log"))
     }
 
     private fun doBackup(uri: Uri) {
@@ -1384,8 +1379,8 @@ class MainActivity : AppCompatActivity() {
         Thread {
             val res = try {
                 val n = contentResolver.openOutputStream(uri)!!.use { Backup.write(this, it) }
-                L.f("Backup saved (%d clips)", n)
-            } catch (t: Throwable) { Diag.log(this, "backup failed: " + t.javaClass.simpleName + " " + t.message); L.t("Backup failed") }
+                String.format(Locale.US, "Backup saved (%d clips)", n)
+            } catch (t: Throwable) { Diag.log(this, "backup failed: " + t.javaClass.simpleName + " " + t.message); "Backup failed" }
             runOnUiThread { Toast.makeText(this, res, Toast.LENGTH_LONG).show() }
         }.start()
     }
@@ -1393,10 +1388,10 @@ class MainActivity : AppCompatActivity() {
     private fun confirmRestore() {
         if (RecorderService.running) { toast("Disarm first"); return }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(L.t("Restore from backup?"))
-            .setMessage(L.t("All current events, clips and settings on this phone are replaced by the backup. This cannot be undone."))
-            .setNegativeButton(L.t("Cancel"), null)
-            .setPositiveButton(L.t("Choose file")) { _, _ -> backupIn.launch(arrayOf("application/zip", "application/octet-stream")) }
+            .setTitle("Restore from backup?")
+            .setMessage("All current events, clips and settings on this phone are replaced by the backup. This cannot be undone.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Choose file") { _, _ -> backupIn.launch(arrayOf("application/zip", "application/octet-stream")) }
             .show()
     }
 
@@ -1406,8 +1401,8 @@ class MainActivity : AppCompatActivity() {
         Thread {
             val res = try {
                 val n = contentResolver.openInputStream(uri)!!.use { Backup.restore(this, it) }
-                L.f("Restored from backup (%d clips)", n)
-            } catch (t: Throwable) { Diag.log(this, "restore failed: " + t.javaClass.simpleName + " " + t.message); L.t("Restore failed: not a SnoreLog backup") }
+                String.format(Locale.US, "Restored from backup (%d clips)", n)
+            } catch (t: Throwable) { Diag.log(this, "restore failed: " + t.javaClass.simpleName + " " + t.message); "Restore failed: not a SnoreLog backup" }
             runOnUiThread { Toast.makeText(this, res, Toast.LENGTH_LONG).show(); recreate() }
         }.start()
     }
@@ -1425,7 +1420,7 @@ class MainActivity : AppCompatActivity() {
         bg({ uris = exportFiles() }) {
             val u = uris ?: run { toast("Export failed"); return@bg }
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND_MULTIPLE).setType("text/csv")
-                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), L.t("Export")))
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Export"))
         }
     }
 

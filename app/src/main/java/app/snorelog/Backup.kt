@@ -13,7 +13,8 @@ import java.util.zip.ZipOutputStream
 /** ZIP backup of everything SnoreLog keeps: database (events, nights, pauses, sessions), clips and settings. */
 object Backup {
     private const val DB = "snore.db"
-    private val SKIP = setOf("ar", "lv") // armed state and last-seen version are not worth restoring
+    // armed state and last-seen version are not worth restoring; "lg" was the removed language setting
+    private val SKIP = setOf("ar", "lv", "lg")
 
     /** True while a restore swaps the database; nothing may open it then, or SQLite recreates an empty one under the copy. */
     @Volatile var restoring = false

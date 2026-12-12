@@ -19,7 +19,7 @@ class PrivacyActivity : Activity() {
         super.onCreate(b)
         val d = resources.displayMetrics.density
         val tv = TextView(this).apply {
-            text = L.t("Privacy") + "\n\n" + L.t(Privacy.TEXT)
+            text = "Privacy" + "\n\n" + Privacy.TEXT
             textSize = 16f; setLineSpacing(0f, 1.3f)
             setPadding((20 * d).toInt(), (56 * d).toInt(), (20 * d).toInt(), (32 * d).toInt())
             gravity = Gravity.START

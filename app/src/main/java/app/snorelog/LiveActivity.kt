@@ -63,7 +63,6 @@ class LiveActivity : AppCompatActivity() {
         }
         val root = ScrollView(this).apply { addView(content) }
         setContentView(root)
-        L.walk(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, i ->
             val s = i.getInsets(WindowInsetsCompat.Type.systemBars()); v.setPadding(0, s.top, 0, s.bottom); i
         }
@@ -82,7 +81,7 @@ class LiveActivity : AppCompatActivity() {
         val minBuf = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try { AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, max(minBuf, frame * 8)) } catch (t: Throwable) { null }
         if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
-            h.post { verdict.text = L.t("Microphone unavailable (permission?)") }; return
+            h.post { verdict.text = "Microphone unavailable (permission?)" }; return
         }
         val yam = Yamnet(this).takeIf { it.ok }
         val buf = ShortArray(frame)
@@ -136,8 +135,8 @@ class LiveActivity : AppCompatActivity() {
                     accMax = -120.0; accZcr = 0.0; accN = 0; accLoud = 0; accHigh = 0
                     h.post {
                         big.text = "%.0f dBFS".format(Locale.US, dMax)
-                        verdict.text = L.t(verdictText)
-                        info.text = L.t("Noise floor %.0f dBFS, trigger %.0f dBFS (+%d dB)\n".format(Locale.US, f, f + st.margin, st.margin) +
+                        verdict.text = verdictText
+                        info.text = ("Noise floor %.0f dBFS, trigger %.0f dBFS (+%d dB)\n".format(Locale.US, f, f + st.margin, st.margin) +
                             "Zero crossings: %.2f (limit %.2f)\n".format(Locale.US, zcrAvg, Cfg.MAX_ZCR) +
                             (if (yam == null) "AI classifier: not in this build" else
                                 if (a < 0) "AI snoring score: listening..." else "AI snoring score: %.2f (keeps at %.2f or more)".format(Locale.US, a, st.aiPct / 100f)))

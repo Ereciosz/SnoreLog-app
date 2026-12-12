@@ -30,7 +30,7 @@ SnoreLog is about 95% vibe-coded: the code was written through AI-assisted promp
 - **Timeline and score.** Per-night sleep score, minute-by-minute timeline, loudest clip of the night, 14-night chart, calendar and tag insights (alcohol, congestion, late meal, back sleeping, stress).
 - **Small clips.** Mono AAC at 16 kbps (about 2 kB per second of audio), automatic clean-up after N days.
 - **Backup and restore** to a single ZIP file. CSV export.
-- **Extras.** Home-screen widget, experimental breathing-pause markers, overheating guard, watchdog alert, bedside mode, English and Polish UI, Material 3 with dynamic colours.
+- **Extras.** Home-screen widget, experimental breathing-pause markers, overheating guard, watchdog alert, bedside mode, Material 3 with dynamic colours. English UI.
 
 Full documentation: [`docs/SnoreLog_Manual.pdf`](docs/SnoreLog_Manual.pdf).
 
@@ -65,7 +65,7 @@ The GitHub Actions workflow (`.github/workflows/build.yml`) builds on every push
 | Path | Contents |
 |---|---|
 | `app/src/main/java/app/snorelog/` | Kotlin sources: recorder service, UI, charts, database, backup |
-| `app/src/main/assets/pl.tsv` | Polish translation (exact strings and regex rules) |
+| `app/src/main/assets/` | YAMNet model (`yamnet.tflite`) and its class map |
 | `docs/` | User manual (PDF) and screenshots |
 
 The UI is built programmatically with Material 3 (no XML layouts for the main screens). Settings live in SharedPreferences, events in SQLite, clips as m4a files in the app's storage.

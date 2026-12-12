@@ -72,7 +72,7 @@ class CalendarView(c: Context) : View(c) {
         val mx = if (fixedMax > 0) fixedMax else max(data.values.maxOrNull() ?: 1.0, 1.0)
         p.textAlign = Paint.Align.CENTER; p.textSize = cell * 0.32f; p.style = Paint.Style.FILL
         p.color = sub
-        L.t("MTWTFSS").forEachIndexed { i, ch -> cv.drawText(ch.toString(), cell * (i + .5f), headH * .7f, p) }
+        "MTWTFSS".forEachIndexed { i, ch -> cv.drawText(ch.toString(), cell * (i + .5f), headH * .7f, p) }
         for (d in 1..days) {
             val idx = off + d - 1
             val cx = cell * (idx % 7 + .5f)
@@ -307,7 +307,7 @@ class TimelineView(c: Context) : View(c) {
         }
         if (events.isEmpty()) {
             p.color = sub; p.textSize = dp(14f)
-            cv.drawText(L.t("No events"), width / 2f, height / 2f, p)
+            cv.drawText("No events", width / 2f, height / 2f, p)
         }
     }
 }
@@ -376,7 +376,7 @@ class ScoreRing(c: Context) : View(c) {
         p.color = on; p.typeface = Typeface.DEFAULT_BOLD; p.textSize = dp(30f)
         cv.drawText(if (score >= 0) score.toString() else "-", width / 2f, height / 2f + dp(6f), p)
         p.color = sub; p.typeface = Typeface.DEFAULT; p.textSize = dp(11f)
-        cv.drawText(L.t("SCORE"), width / 2f, height / 2f + dp(24f), p)
+        cv.drawText("SCORE", width / 2f, height / 2f + dp(24f), p)
     }
 }
 
@@ -454,7 +454,7 @@ object Pal {
     val bad get() = if (darkInk) 0xFFBF360C.toInt() else 0xFFFF7043.toInt()
 }
 
-/** Donut chart with the legend on the right. Texts must already be translated. */
+/** Donut chart with the legend on the right. */
 class DonutView(c: Context) : View(c) {
     class Slice(val label: String, val value: Double, val color: Int, val text: String)
     var slices: List<Slice> = emptyList()
