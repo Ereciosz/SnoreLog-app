@@ -1,144 +1,173 @@
+/* Design tokens: every colour on the site comes from here.
+   Each family keeps one OKLCH hue: neutrals 273, cream 87, blue 268, coral 38. */
 :root{
-  --bg:#0E1226; --s1:#131833; --s2:#1A2040; --line:rgba(255,231,179,.09);
-  --t1:#F3EEE2; --t2:#B3B5C6; --t3:#7C8097;
-  --cream:#FFE7B3; --coral:#FF8A65; --navy:#1B2140;
+  /* neutrals, hue 273 */
+  --bg:#0E1226; --s1:#131833; --s2:#1A2040; --panel:#111524; --track:#2B3042; --bar:#3A4262; --ink:#1B2140;
+  --t2:#B1B6C6; --t3:#8C91A5; --t-soft:#9EA4B7; --t-strong:#D9DCE8;
+  --line:color-mix(in srgb,var(--t2) 13%,transparent);
+  --line-strong:color-mix(in srgb,var(--t2) 22%,transparent);
+  /* cream, hue 87 (text white is a cream shade) */
+  --t1:#F3EEE2; --cream:#FEE7B3; --cream-hi:#FFF0CC;
+  /* blue, hue 268 (the app's own primary) */
+  --blue:#AFC6FF; --blue-ink:#101B3D;
+  /* coral, hue 38 */
+  --coral:#FF8A65;
+  /* shadows are tinted with the background hue, never plain black */
+  --shadow:0 24px 48px color-mix(in srgb,#030415 55%,transparent),0 2px 6px color-mix(in srgb,#030415 40%,transparent);
+
   --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --ease:cubic-bezier(.2,.7,.2,1);
+  --gap:64px; /* the one column gap: hero, rows and split sections share it, so they share edges */
 }
 *{box-sizing:border-box}
-html{background:var(--bg);color:var(--t1);font:400 16px/24px var(--sans);-webkit-text-size-adjust:100%}
+html{background:var(--bg);color:var(--t1);font:400 16px/24px var(--sans);-webkit-text-size-adjust:100%;hanging-punctuation:first allow-end last}
 body{margin:0}
 a{color:inherit}
 img{max-width:100%}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-:focus-visible{outline:2px solid var(--cream);outline-offset:3px;border-radius:8px}
+/* code-like text: tabular figures and slashed zeros, never thin */
+.mono,svg text{font-family:var(--mono);font-variant-numeric:tabular-nums slashed-zero;font-feature-settings:"zero" 1,"tnum" 1}
+::selection{background:color-mix(in srgb,var(--cream) 28%,transparent);color:var(--t1)}
+/* keep the focus ring on everything; outline follows each element's own radius */
+:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+/* quotes hang in the margin: hanging-punctuation where supported (Safari), .hang everywhere else */
+.hang{text-indent:-.42em}
 
 /* nav */
 .nav{display:flex;align-items:center;gap:24px;max-width:1120px;margin:0 auto;padding:20px 24px}
 .brand{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:500;font-size:16px}
 .brand img{border-radius:8px}
-.nav nav{display:flex;gap:24px;margin-left:auto;font-size:14px;color:var(--t2)}
-.nav nav a{text-decoration:none;transition:color .15s var(--ease)}
-.nav nav a:hover{color:var(--t1)}
+.nav nav{display:flex;gap:12px;margin-left:auto;font-size:14px;color:var(--t2)}
+/* hover highlights stick out past the text instead of pushing it in, so the text stays on its edge */
+.nav nav a,.links a{text-decoration:none;padding:6px 10px;margin:-6px -10px;border-radius:8px;transition:color .15s var(--ease),background-color .15s var(--ease)}
+.nav nav a{margin:-6px 0}
+.nav nav a:hover,.links a:hover{color:var(--t1);background:color-mix(in srgb,var(--t2) 9%,transparent)}
 
-/* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:12px;background:var(--cream);color:var(--navy);font-weight:500;font-size:15px;text-decoration:none;border:1px solid transparent;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
-.btn:hover{background:#FFF0CC}
+/* buttons: always on one line */
+.btn{display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;height:44px;padding:0 20px;border-radius:12px;background:var(--cream);color:var(--ink);font-weight:500;font-size:15px;text-decoration:none;border:1px solid transparent;background-clip:padding-box;transition:background-color .15s var(--ease),border-color .15s var(--ease),transform .1s var(--ease)}
+.btn:hover{background-color:var(--cream-hi)}
 .btn:active{transform:scale(.98)}
-.btn.ghost{background:transparent;color:var(--t1);border-color:rgba(255,231,179,.24)}
-.btn.ghost:hover{border-color:rgba(255,231,179,.48);background:rgba(255,231,179,.04)}
+/* padding-box: the translucent fill and border do not stack where they meet */
+.btn.ghost{background:transparent;background-clip:padding-box;color:var(--t1);border-color:color-mix(in srgb,var(--cream) 26%,transparent)}
+.btn.ghost:hover{border-color:color-mix(in srgb,var(--cream) 50%,transparent);background-color:color-mix(in srgb,var(--cream) 5%,transparent)}
 .btn.small{height:36px;padding:0 16px;font-size:14px;border-radius:10px}
+.actions{display:flex;gap:12px;flex-wrap:nowrap}
 
 /* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center;padding-top:64px;padding-bottom:96px}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:center;padding-top:64px;padding-bottom:96px;overflow-x:clip} /* the glow must not widen the page */
 h1,h2{text-wrap:balance}
 h1{font-weight:500;font-size:56px;line-height:60px;letter-spacing:-.02em;margin:0 0 24px;color:var(--t1)}
 .lead{font-size:20px;line-height:28px;color:var(--t2);margin:0 0 32px;max-width:520px}
-.actions{display:flex;gap:12px;flex-wrap:wrap}
 .meta{margin:24px 0 0;font-size:14px;color:var(--t3)}
 
-/* preview (the app's own look) */
-.preview{background:#0F1320;border:1px solid var(--line);border-radius:24px;padding:16px;display:grid;gap:12px;max-width:420px;width:100%;justify-self:end;box-shadow:0 24px 48px rgba(0,0,0,.35)}
-.pv-head{display:flex;justify-content:space-between;align-items:baseline;padding:4px 8px 0;font-size:20px;line-height:28px}
-.pv-head .mono{font-size:14px;color:#9AA0B4}
-.pv-card{border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:16px}
-.pv-score{display:flex;align-items:center;gap:16px}
-.ring{position:relative;width:112px;height:112px;flex:none}
-.ring-n{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring-n b{font-size:32px;line-height:36px;font-weight:500}
-.ring-n span{font-size:12px;line-height:16px;color:#9AA0B4}
-.stats{white-space:nowrap;list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;line-height:20px;color:#D9DCE8}
-.pv-play{border:1px solid rgba(174,198,255,.4);border-radius:12px;padding:12px;text-align:center;font-size:13px;line-height:20px;color:#AEC6FF}
-.pv-title{font-size:13px;line-height:20px;color:#9AA0B4;margin-bottom:8px}
-.pv-time svg{display:block;width:100%;height:auto}
-.axis text{fill:#9AA0B4;font:400 10px var(--mono)}
-
-.preview.shot{padding:0;display:block;max-width:340px;background:none;border-color:rgba(255,255,255,.12)}
+/* hero screenshot, with an eased glow behind it (stops follow an ease-out curve, so there is no visible edge) */
+.preview{position:relative;justify-self:end;width:100%;max-width:340px}
+.preview::before{content:"";position:absolute;inset:-18% -30%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,
+    color-mix(in srgb,var(--blue) 16%,transparent) 0%,
+    color-mix(in srgb,var(--blue) 15.2%,transparent) 19%,
+    color-mix(in srgb,var(--blue) 13%,transparent) 34%,
+    color-mix(in srgb,var(--blue) 10.5%,transparent) 47%,
+    color-mix(in srgb,var(--blue) 8%,transparent) 56.5%,
+    color-mix(in srgb,var(--blue) 5.6%,transparent) 65%,
+    color-mix(in srgb,var(--blue) 3.6%,transparent) 73%,
+    color-mix(in srgb,var(--blue) 2%,transparent) 80.2%,
+    color-mix(in srgb,var(--blue) .9%,transparent) 86.1%,
+    color-mix(in srgb,var(--blue) .3%,transparent) 91%,
+    transparent 100%)}
+.shot{border:1px solid var(--line-strong);border-radius:24px;box-shadow:var(--shadow);isolation:isolate}
 .shot img{display:block;width:100%;height:auto;border-radius:23px}
 
 /* blocks */
+/* divider drawn inside the padding, so it starts and ends on the content edges */
 .block{padding-top:72px;padding-bottom:72px;background:linear-gradient(var(--line),var(--line)) 24px 0/calc(100% - 48px) 1px no-repeat}
+.block.nb{background:none}
 h2{font-weight:500;font-size:28px;line-height:36px;letter-spacing:-.01em;margin:0 0 24px}
-h3{font-weight:500;font-size:18px;line-height:28px;margin:8px 0 8px}
+/* the bars icon hangs in the margin, so heading text lines up with everything below it */
+.block h2{position:relative}
+.block h2::before{content:"";position:absolute;left:-23px;top:10px;width:15px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 16'%3E%3Cpath fill='%23FF8A65' d='M0 6h3v10H0zM6 0h3v16H6zM12 3h3v13h-3z'/%3E%3C/svg%3E") no-repeat center/contain}
+h3{font-weight:500;font-size:18px;line-height:28px;margin:8px 0}
 p{margin:0 0 16px;color:var(--t2)}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px}
 .steps p{margin:0}
-.num{display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;border-radius:8px;background:var(--s2);color:var(--cream);font-size:14px}
+
+/* feature rows: two columns on the same edges as the split sections (title and value left, text right) */
 .rows{margin:0;display:grid}
-.rows>div{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;padding:20px 0;border-top:1px solid var(--line)}
-.rows>div:last-child{border-bottom:1px solid var(--line)}
-.rows dt{font-weight:500;color:var(--t1)}
-.rows dd{margin:0;color:var(--t2)}
-.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px}
+.rows>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"t d" "v d";grid-template-rows:auto 1fr;align-items:start;column-gap:var(--gap);row-gap:4px;padding:20px 0;border-top:1px solid var(--line)}
+.rows dt{grid-area:t;font-weight:500;color:var(--t1)}
+.rows dd{grid-area:d;margin:0;color:var(--t2)}
+.rows .val{grid-area:v;color:var(--cream);font-size:14px;line-height:20px;font-weight:500}
+
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 .split p:last-child{margin-bottom:0}
-.textlink{color:var(--cream);text-underline-offset:4px;text-decoration-color:rgba(255,231,179,.4);transition:text-decoration-color .15s var(--ease)}
+.textlink{color:var(--cream);text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--cream) 40%,transparent);transition:text-decoration-color .15s var(--ease)}
 .textlink:hover{text-decoration-color:var(--cream)}
-.cta{padding-top:72px;padding-bottom:96px;border-top:1px solid var(--line)}
 .cta p{max-width:560px;margin-bottom:24px}
+.spec{margin:0;display:grid;font-size:14px;line-height:20px}
+.spec>div{display:flex;justify-content:space-between;gap:24px;padding:12px 0;border-top:1px solid var(--line)}
+.spec>div:last-child{border-bottom:1px solid var(--line)}
+.spec dt{color:var(--t2)}
+.spec dd{margin:0;color:var(--cream);text-align:right;font-weight:500}
 
-/* footer */
-.foot{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color:var(--t3)}
-.foot p{color:var(--t3);margin:0 0 16px;max-width:720px}
-.links{display:flex;gap:24px;flex-wrap:wrap}
-.links a{text-decoration:none;color:var(--t2);transition:color .15s var(--ease)}
-.links a:hover{color:var(--t1)}
-
+/* small app mock-ups in "How it works" */
+.mini{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:132px;display:grid;gap:12px;align-content:center;margin-bottom:16px}
+.mini svg{display:block;width:100%;height:auto}
+.mini-note{margin:0;font-size:14px;line-height:20px;color:var(--t-strong)}
+.mini-pill{height:36px;border-radius:18px;background:var(--blue);color:var(--blue-ink);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center}
+.mini-score{grid-template-columns:72px 1fr;align-items:center;gap:16px}
+.mini-n{margin:0;font-size:20px;line-height:28px;color:var(--t1)}
+.mini-out{margin-top:8px;border:1px solid color-mix(in srgb,var(--blue) 40%,transparent);border-radius:8px;padding:4px 12px;font-size:13px;line-height:20px;font-weight:500;color:var(--blue);text-align:center}
+.axis-t{fill:var(--t-soft);font-size:12px;font-weight:500}
+.axis-t.hl{fill:var(--blue)}
+.b0{fill:var(--bar)} .b1{fill:var(--blue)}
+/* solid, pre-blended colour: a translucent line would show darker spots where it crosses the bars */
+.trig{stroke:color-mix(in srgb,var(--cream) 50%,var(--panel))}
+.ring-track{stroke:var(--track)} .ring-val{stroke:var(--coral)}
 
 /* signature: loudness bars, from the logo */
 .rule{display:block;width:100%;height:24px}
-.block h2{display:flex;align-items:center;gap:12px}
-.block h2::before{content:"";width:15px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 16'%3E%3Cpath fill='%23FF8A65' d='M0 6h3v10H0zM6 0h3v16H6zM12 3h3v13h-3z'/%3E%3C/svg%3E") no-repeat center/contain}
-.mini{background:#0F1320;border:1px solid var(--line);border-radius:12px;padding:16px;min-height:132px;display:grid;gap:12px;align-content:center;margin-bottom:16px}
-.mini svg{display:block;width:100%;height:auto}
-.mini-note{margin:0;font-size:13px;line-height:20px;color:#D9DCE8}
-.mini-pill{height:36px;border-radius:18px;background:#A9C0FF;color:#0F1B3D;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center}
-.mini-score{grid-template-columns:72px 1fr;align-items:center;gap:16px}
-.mini-n{margin:0;font-size:20px;line-height:28px;color:var(--t1)}
-.mini-out{margin-top:8px;border:1px solid rgba(174,198,255,.4);border-radius:8px;padding:4px 12px;font-size:12px;line-height:20px;color:#AEC6FF;text-align:center}
-.axis-t{fill:#9AA0B4;font:400 9px var(--mono)}
-.axis-t.hl{fill:#AEC6FF}
-.rows>div{grid-template-columns:200px minmax(0,1fr) 140px}
-.rows .val{text-align:right;color:var(--cream);font-size:13px;white-space:nowrap}
-.spec{margin:0;display:grid;font-size:13px;line-height:20px}
-.spec>div{display:flex;justify-content:space-between;gap:24px;padding:12px 0;border-top:1px solid var(--line)}
-.spec>div:last-child{border-bottom:1px solid var(--line)}
-.spec dt{color:var(--t2)}.spec dd{margin:0;color:var(--cream);text-align:right}
-.split .cta{padding:0;border:0}
-.split .cta p{margin-bottom:24px}
-.block.nb{background:none}
-.foot{border-top:0;padding-top:24px}
+
+/* footer */
+.foot{padding:24px 0 48px;font-size:14px;color:var(--t3)}
+.foot p{color:var(--t2);margin:0 0 16px;max-width:720px}
+.foot strong{color:var(--t1);font-weight:500}
+.links{display:flex;gap:4px 24px;flex-wrap:wrap}
+.links a{color:var(--t2)}
 
 /* document pages */
 .doc{max-width:720px;padding-top:48px;padding-bottom:96px}
 .doc h1{font-size:40px;line-height:44px}
 .doc h2{margin-top:48px;font-size:20px;line-height:28px}
 .doc .lead{margin-bottom:0}
+.doc .rows>div{grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:24px}
 
+@media (min-width:881px){
+  /* the hero fills the first screen (small viewport height, so mobile browser bars never cut it) */
+  .hero{min-height:min(calc(100svh - 84px),860px)}
+}
 @media (max-width:880px){
-  .hero{grid-template-columns:1fr;gap:48px;padding-top:32px;padding-bottom:64px}
+  :root{--gap:48px}
+  .hero{grid-template-columns:1fr;padding-top:32px;padding-bottom:64px}
   h1{font-size:36px;line-height:40px}
   .lead{font-size:18px;line-height:28px}
-  .preview{justify-self:start;max-width:420px}
-  .ring{width:88px;height:88px}
-  .ring svg{width:100%;height:100%}
-  .ring-n b{font-size:28px;line-height:32px}
-  .pv-score{gap:12px}
-  .stats{font-size:12px}
+  .preview{justify-self:start}
   .steps{grid-template-columns:1fr;gap:32px}
-  .split{grid-template-columns:1fr;gap:48px}
-  .rows>div{grid-template-columns:1fr;gap:4px}
-  .rows .val{text-align:left}
+  .split{grid-template-columns:1fr}
+  .rows>div,.doc .rows>div{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"t" "d" "v"}
   .nav nav{display:none}
   .nav .btn{margin-left:auto}
-  .block,.cta{padding-top:48px;padding-bottom:48px}
+  .block{padding-top:48px;padding-bottom:48px}
+  /* no margin to hang the icon in: put it before the text */
+  .block h2{padding-left:25px}
+  .block h2::before{left:0}
+  .actions .btn{flex:1 1 0;min-width:0;padding:0 12px}
 }
 @media (max-width:380px){
-  .preview{padding:12px}
-  .pv-card{padding:12px}
-  .ring{width:80px;height:80px}
-  .stats{font-size:11px}
   .wrap,.nav{padding-left:16px;padding-right:16px}
   .block{background-position:16px 0;background-size:calc(100% - 32px) 1px}
+  .btn{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
 }
