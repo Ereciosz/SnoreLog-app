@@ -30,6 +30,20 @@ jobs:
           # Without it (for example in a fork) Gradle falls back to its own debug key.
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/debug.keystore; echo "Using keystore from secret"; fi
       - run: gradle assembleDebug --no-daemon
+      - name: Check 16 KB page-size compatibility
+        run: |
+          # Phones with 16 KB memory pages cannot load native libraries whose LOAD segments are only 4 KB aligned.
+          rm -rf so && mkdir so && unzip -q -o app/build/outputs/apk/debug/app-debug.apk 'lib/*' -d so || true
+          bad=0
+          for f in $(find so -name '*.so'); do
+            for a in $(readelf -lW "$f" | awk '$1=="LOAD"{print $NF}'); do
+              if [ $((a)) -lt 16384 ]; then echo "NOT 16 KB aligned: $f (LOAD align $a)"; bad=1; fi
+            done
+          done
+          ZA=$(ls -d "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -1)
+          "$ZA" -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk >/dev/null || { echo "APK zip entries not 16 KB aligned"; bad=1; }
+          [ $bad -eq 0 ] && echo "All native libraries are 16 KB compatible"
+          exit $bad
       - name: Name the APK and print its signing fingerprint
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk SnoreLog.apk

@@ -543,7 +543,7 @@ class MainActivity : AppCompatActivity() {
                 disclaimer),
                 card(
                 tv("Open-source components", TITLE),
-                tv("Material Components for Android, AndroidX, TensorFlow Lite and the YAMNet audio model (Google) are used under the Apache License 2.0.", BODY, sub).apply { setLineSpacing(0f, 1.3f) }))
+                tv("Material Components for Android, AndroidX, LiteRT (TensorFlow Lite) and the YAMNet audio model (Google) are used under the Apache License 2.0.", BODY, sub).apply { setLineSpacing(0f, 1.3f) }))
         )
         subPages.forEach { it.visibility = View.GONE }
         val subTitles = listOf("Appearance", "Schedule", "Detection", "Reliability", "Storage & data", "About")
