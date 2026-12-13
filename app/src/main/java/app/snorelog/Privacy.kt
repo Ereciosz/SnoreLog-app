@@ -6,6 +6,8 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 object Privacy {
     const val TEXT = "SnoreLog works on your phone only. It has no internet access and sends nothing anywhere.\n\n" +
@@ -21,9 +23,15 @@ class PrivacyActivity : Activity() {
         val tv = TextView(this).apply {
             text = "Privacy" + "\n\n" + Privacy.TEXT
             textSize = 16f; setLineSpacing(0f, 1.3f)
-            setPadding((20 * d).toInt(), (56 * d).toInt(), (20 * d).toInt(), (32 * d).toInt())
+            setPadding((20 * d).toInt(), (24 * d).toInt(), (20 * d).toInt(), (32 * d).toInt())
             gravity = Gravity.START
         }
-        setContentView(ScrollView(this).apply { addView(LinearLayout(this@PrivacyActivity).apply { addView(tv) }) })
+        val root = ScrollView(this).apply { addView(LinearLayout(this@PrivacyActivity).apply { addView(tv) }) }
+        setContentView(root)
+        // Edge-to-edge: keep the text clear of the status bar, notch and gesture bar
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, i ->
+            val s = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(s.left, s.top, s.right, s.bottom); i
+        }
     }
 }

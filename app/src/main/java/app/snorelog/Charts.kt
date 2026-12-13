@@ -70,6 +70,7 @@ class CalendarView(c: Context) : View(c) {
         val off = offset()
         val days = month.getActualMaximum(Calendar.DAY_OF_MONTH)
         val mx = if (fixedMax > 0) fixedMax else max(data.values.maxOrNull() ?: 1.0, 1.0)
+        val today = Night.key(System.currentTimeMillis())
         p.textAlign = Paint.Align.CENTER; p.textSize = cell * 0.32f; p.style = Paint.Style.FILL
         p.color = sub
         "MTWTFSS".forEachIndexed { i, ch -> cv.drawText(ch.toString(), cell * (i + .5f), headH * .7f, p) }
@@ -86,7 +87,7 @@ class CalendarView(c: Context) : View(c) {
                 p.style = Paint.Style.STROKE; p.strokeWidth = dp(2f); p.color = on
                 cv.drawCircle(cx, cy, cell * .42f, p)
             }
-            p.style = Paint.Style.FILL; p.color = on
+            p.style = Paint.Style.FILL; p.color = if (key > today) withAlpha(sub, 0x61) else on
             cv.drawText(d.toString(), cx, cy + p.textSize * .35f, p)
         }
     }
@@ -96,7 +97,7 @@ class CalendarView(c: Context) : View(c) {
             val col = (e.x / cell).toInt().coerceIn(0, 6)
             val row = ((e.y - headH) / cell).toInt()
             val d = row * 7 + col - offset() + 1
-            if (d in 1..month.getActualMaximum(Calendar.DAY_OF_MONTH)) {
+            if (d in 1..month.getActualMaximum(Calendar.DAY_OF_MONTH) && keyFor(d) <= Night.key(System.currentTimeMillis())) {
                 selected = keyFor(d); onPick(selected); invalidate()
             }
         }

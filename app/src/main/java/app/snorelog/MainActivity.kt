@@ -1,8 +1,8 @@
 package app.snorelog
 
 import android.Manifest
-import android.content.ContentValues
 import android.app.NotificationManager
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -23,10 +23,12 @@ import android.view.Gravity
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
@@ -38,7 +40,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.card.MaterialCardView
-import android.widget.HorizontalScrollView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
@@ -161,6 +162,9 @@ class MainActivity : AppCompatActivity() {
     }
     private var current: Ev? = null
     private val h = Handler(Looper.getMainLooper())
+    private val askPerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        h.postDelayed({ startupDialogs() }, 500)
+    }
     private val tick = object : Runnable { override fun run() { refresh(auto = true); h.postDelayed(this, 3000) } }
     private var dataSig = ""
     private val lenCache = HashMap<String, Long>()
@@ -348,7 +352,12 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             addView(button("<", true) { cal.month.add(Calendar.MONTH, -1); refresh() })
             addView(monthLabel, LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(button(">", true) { cal.month.add(Calendar.MONTH, 1); refresh() })
+            addView(button(">", true) {
+                val now = Night.cal(Night.key(System.currentTimeMillis()))
+                if (cal.month.get(Calendar.YEAR) * 12 + cal.month.get(Calendar.MONTH) < now.get(Calendar.YEAR) * 12 + now.get(Calendar.MONTH)) {
+                    cal.month.add(Calendar.MONTH, 1); refresh()
+                }
+            })
         }
         trendTitle = sec("Last 14 nights - minutes of snoring")
         val metricGroup = ChipGroup(this).apply { isSingleSelection = true; isSelectionRequired = true }
@@ -621,9 +630,11 @@ class MainActivity : AppCompatActivity() {
         }
         showTab(0)
         Diag.log(this, "app opened; last process exit: " + exitInfo().trim())
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS), 1)
+        // Notifications only need asking on Android 13+; older versions allow them by default
+        val need = listOfNotNull(Manifest.permission.RECORD_AUDIO,
+            if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null)
+            .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (need.isNotEmpty()) askPerms.launch(need.toTypedArray())
         else h.postDelayed({ startupDialogs() }, 1500)
     }
 
@@ -639,11 +650,6 @@ class MainActivity : AppCompatActivity() {
     // The whole UI is built in code and refreshed from the database, so view state is never restored.
     // Restoring it crashed (ClassCastException in CompoundButton) when the system recreated the activity.
     override fun onRestoreInstanceState(savedInstanceState: Bundle) { }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        h.postDelayed({ startupDialogs() }, 500)
-    }
 
     private var startupDone = false
     /** First launch: battery/background advice. Runs once per process. */

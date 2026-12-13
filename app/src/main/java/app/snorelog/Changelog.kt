@@ -3,6 +3,7 @@ package app.snorelog
 /** Newest first. Only the last 5 are shown. */
 object Changelog {
     val items = listOf(
+        "0.64" to "Ready for Android 16: the app now targets Android 16 and uses the current build tools. The Trends calendar greys out future days and no longer opens empty nights, and its arrows stop at the current month. The privacy screen keeps clear of the status bar and notch, and the permission request was updated to the current Android API.",
         "0.63.4" to "Works on phones with 16 KB memory pages (newer Android phones): the AI classifier now uses LiteRT, so Android no longer warns that the app is incompatible and the snore filter keeps working.",
         "0.63.3" to "Tonight's data shows while you sleep: an app left open since the morning kept showing the previous night, so new events only seemed to appear after disarming. Coming back to the app, or opening it from a notification or the widget, now moves to the night in progress. While recording, the timeline shows a \"now\" line at the live edge.",
         "0.63.2" to "Faster tab switching: changing tabs no longer reloads all data and rebuilds the lists when nothing changed. The app is now English only: the Polish translation and the Language setting were removed.",

@@ -21,15 +21,23 @@ jobs:
           echo "10c95ea3eb9a7bb4cb8bddf6feb023250381008177ac162ce169694d05c317de  $M" | sha256sum -c -
           [ -s app/src/main/assets/yamnet_class_map.csv ] || { echo "class map missing"; exit 1; }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
+        with: { gradle-version: "8.14.3" }
       - name: Signing key (optional)
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
         run: |
           # With the KEYSTORE_B64 secret the APK keeps a stable signature, so updates install over each other.
           # Without it (for example in a fork) Gradle falls back to its own debug key.
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/debug.keystore; echo "Using keystore from secret"; fi
-      - run: gradle assembleDebug --no-daemon
+          # Google Play upload key for the app bundle (passwords come from secrets in the build step)
+          if [ -n "$UPLOAD_KEYSTORE_B64" ]; then echo "$UPLOAD_KEYSTORE_B64" | base64 -d > app/upload.keystore; echo "Using upload key from secret"; fi
+      - name: Build (debug APK, lint, release APK, Play bundle)
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: gradle assembleDebug lintDebug assembleRelease bundleRelease --no-daemon
       - name: Check 16 KB page-size compatibility
         run: |
           # Phones with 16 KB memory pages cannot load native libraries whose LOAD segments are only 4 KB aligned.
@@ -49,10 +57,25 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk SnoreLog.apk
           AS=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$AS" verify --print-certs SnoreLog.apk | grep -E "certificate (DN|SHA-256)" || true
+      - name: Check permissions (no internet access)
+        run: |
+          # The privacy policy promises no internet access; fail if any library adds it
+          A2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          for f in SnoreLog.apk app/build/outputs/apk/release/app-release.apk; do
+            "$A2" dump permissions "$f" | grep -E "permission" | sed "s|^|$(basename $f): |"
+            if "$A2" dump permissions "$f" | grep -q "android.permission.INTERNET"; then echo "INTERNET permission found in $f"; exit 1; fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: SnoreLog-debug-apk
           path: SnoreLog.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SnoreLog-release
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
       - name: Publish release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
