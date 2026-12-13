@@ -58,7 +58,7 @@ gradle assembleDebug
 
 The YAMNet model (`yamnet.tflite`, Apache 2.0, from Google) is stored in the repository, so every build includes it. It is what separates snoring from other noise.
 
-The GitHub Actions workflow (`.github/workflows/build.yml`) builds on every push and fails if the model is missing or altered. Pushing a tag such as `v0.47` also publishes a release with the APK attached.
+The GitHub Actions workflow (`.github/workflows/build.yml`) builds on every push and fails if the model is missing or altered. Pushing a tag such as `v0.63.2` also publishes a release with the APK attached.
 
 ## Project layout
 
@@ -66,7 +66,7 @@ The GitHub Actions workflow (`.github/workflows/build.yml`) builds on every push
 |---|---|
 | `app/src/main/java/app/snorelog/` | Kotlin sources: recorder service, UI, charts, database, backup |
 | `app/src/main/assets/` | YAMNet model (`yamnet.tflite`) and its class map |
-| `docs/` | User manual (PDF) and screenshots |
+| `docs/` | Website (GitHub Pages), user manual (PDF) and screenshots |
 
 The UI is built programmatically with Material 3 (no XML layouts for the main screens). Settings live in SharedPreferences, events in SQLite, clips as m4a files in the app's storage.
 
