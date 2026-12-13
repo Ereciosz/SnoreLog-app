@@ -38,6 +38,8 @@ jobs:
           UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: gradle assembleDebug lintDebug assembleRelease bundleRelease --no-daemon
+      - name: Lint report
+        run: cat app/build/reports/lint-results-debug.txt
       - name: Check 16 KB page-size compatibility
         run: |
           # Phones with 16 KB memory pages cannot load native libraries whose LOAD segments are only 4 KB aligned.

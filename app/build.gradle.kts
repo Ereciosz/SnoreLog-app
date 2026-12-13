@@ -42,10 +42,9 @@ android {
         }
     }
     lint {
-        // Report everything in the CI log; only real errors in release builds (lintVital) stop the build
+        // Report everything (CI prints the text report); only fatal issues in release builds (lintVital) stop the build
         abortOnError = false
         textReport = true
-        textOutput = file("stdout")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
