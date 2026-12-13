@@ -110,6 +110,8 @@ class TimelineView(c: Context) : View(c) {
     var pauses: List<Pair<Long, Double>> = emptyList()
     var onPick: (Ev) -> Unit = {}
     var selId = -1L
+    /** While recording tonight: the current time, drawn as a "now" line at the live edge (0 = not live). */
+    var live = 0L
     private var vLo = 0L
     private var vHi = 0L
     private var lastKey = -1
@@ -128,6 +130,7 @@ class TimelineView(c: Context) : View(c) {
             lo = min(lo, events.minOf { it.ts } / hr * hr)
             hi = max(hi, (events.maxOf { it.ts + it.durMs } / hr + 1) * hr)
         }
+        if (live > 0) hi = max(hi, (live / hr + 1) * hr)
         return lo to hi
     }
 
@@ -142,7 +145,7 @@ class TimelineView(c: Context) : View(c) {
     /** Just the events with a little margin, so empty hours are not shown. */
     private fun fit(f: Pair<Long, Long>): Pair<Long, Long> {
         val a = events.minOf { it.ts }
-        val b = events.maxOf { it.ts + it.durMs }
+        val b = max(events.maxOf { it.ts + it.durMs }, live) // keep the live edge in view while recording
         val pad = max(10 * 60_000L, ((b - a) * 0.08).toLong())
         return max(f.first, a - pad) to min(f.second, b + pad)
     }
@@ -288,6 +291,14 @@ class TimelineView(c: Context) : View(c) {
             val rad = min(dp(3f), (x1 - x0 - gap) / 2)
             p.style = Paint.Style.FILL; p.color = Night.heat(share, pri)
             cv.drawRoundRect(x0 + gap / 2, bot - frac * (bot - top), x1 - gap / 2, bot + rad, rad, rad, p)
+        }
+        if (live in lo..hi) {
+            val x = l + (live - lo) / span * (r - l)
+            p.style = Paint.Style.FILL; p.color = withAlpha(pri, 0xCC)
+            cv.drawRect(x - dp(1f), top, x + dp(1f), bot, p)
+            p.textAlign = Paint.Align.RIGHT; p.textSize = dp(10f)
+            cv.drawText("now", x - dp(4f), top + dp(12f), p)
+            p.textAlign = Paint.Align.CENTER; p.textSize = dp(11f)
         }
         events.firstOrNull { it.id == selId }?.let { e ->
             val x0 = l + ((e.ts - b0) / bm * bm + b0 - e.ts + e.ts - lo) / span * (r - l)

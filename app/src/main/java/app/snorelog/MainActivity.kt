@@ -137,6 +137,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomNav: BottomNavigationView
 
     private var selected = 0
+    /** True while the user is on the latest night (not browsing an older one): coming back to the app then moves to the night in progress. */
+    private var followNow = true
+    private fun showNight(k: Int) { selected = k; followNow = k == Night.key(System.currentTimeMillis()); cal.month = Night.cal(k) }
+    /** The night key flips at 12:00. An instance kept in memory since the morning still showed last night, so tonight's events looked missing until the app restarted. */
+    private fun catchUpNight() {
+        val now = Night.key(System.currentTimeMillis())
+        if (followNow && selected != now) showNight(now)
+    }
     private var subOpen = -1
     private var tab = 0
     private lateinit var settingsHome: LinearLayout
@@ -330,10 +338,10 @@ class MainActivity : AppCompatActivity() {
             playerCard, card(evHead, list), rejCard)
 
         // ---- Trends page
-        bars = BarChartView(this).apply { onPick = { this@MainActivity.selected = it; cal.month = Night.cal(it); refresh() } }
+        bars = BarChartView(this).apply { onPick = { showNight(it); refresh() } }
         cal = CalendarView(this).apply {
             month = Night.cal(this@MainActivity.selected)
-            onPick = { this@MainActivity.selected = it; bottomNav.selectedItemId = 0 }
+            onPick = { showNight(it); bottomNav.selectedItemId = 0 }
         }
         monthLabel = fitLine(tv("", TITLE).apply { gravity = Gravity.CENTER }, 11, 16)
         val monthNav = LinearLayout(this).apply {
@@ -624,6 +632,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        followNow = true; catchUpNight() // a notification or the widget means "show me tonight"
         if (tab != 0) bottomNav.selectedItemId = 0 else refresh()
     }
 
@@ -677,7 +686,7 @@ class MainActivity : AppCompatActivity() {
 
     private var cleaned = false
     override fun onResume() {
-        super.onResume(); tick.run(); playTick.run()
+        super.onResume(); catchUpNight(); tick.run(); playTick.run()
         if (!cleaned) { // clean up once per app start, not only when a recording starts
             cleaned = true
             val st = Settings(this)
@@ -716,7 +725,7 @@ class MainActivity : AppCompatActivity() {
     private fun shift(d: Int) {
         val c = Night.cal(selected); c.add(Calendar.DAY_OF_MONTH, d)
         val k = Night.keyOf(c)
-        if (k <= Night.key(System.currentTimeMillis())) { selected = k; cal.month = Night.cal(k); refresh() }
+        if (k <= Night.key(System.currentTimeMillis())) { showNight(k); refresh() }
     }
 
     private fun tagsDialog() {
@@ -936,7 +945,7 @@ class MainActivity : AppCompatActivity() {
                 })
             }
         }
-        fun goNight(k: Int) { selected = k; cal.month = Night.cal(k); bottomNav.selectedItemId = 0 }
+        fun goNight(k: Int) { showNight(k); bottomNav.selectedItemId = 0 }
         val dFmt = SimpleDateFormat("d MMM", Locale.ENGLISH)
         fun dayOf(k: Int) = dFmt.format(Night.cal(k).time)
 
@@ -1268,6 +1277,8 @@ class MainActivity : AppCompatActivity() {
         navTitle.text = SimpleDateFormat("EEE d MMM", Locale.ENGLISH).format(Night.cal(selected).time)
         val ev = (byNight[selected] ?: emptyList()).sortedBy { it.ts }
         tl.events = ev; tl.key = selected
+        val nowMs = System.currentTimeMillis()
+        tl.live = if (rec && selected == Night.key(nowMs)) nowMs else 0L
 
         if (ev.isEmpty()) {
             ring.score = -1
