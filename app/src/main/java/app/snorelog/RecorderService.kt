@@ -302,7 +302,7 @@ class RecorderService : Service() {
         nm.cancel(2)
         if (intent == null) Diag.log(this, "restarted by system (sticky)")
         try {
-            ServiceCompat.startForeground(this, 1, notif("SnoreLog armed", "Waiting for charger"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            ServiceCompat.startForeground(this, 1, notif("SnoreLog armed", "Waiting for charger"), if (android.os.Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0) // the microphone type exists from Android 11
         } catch (t: Throwable) {
             Diag.log(this, "cannot start foreground after restart: " + t.javaClass.simpleName)
             val pi = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -400,8 +400,9 @@ class RecorderService : Service() {
         val sr = Cfg.SAMPLE_RATE
         val frame = sr / 10
         val minBuf = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val rec = AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, max(minBuf, frame * 8))
-        if (rec.state != AudioRecord.STATE_INITIALIZED) {
+        // SecurityException if the microphone permission was revoked while armed
+        val rec = try { AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, max(minBuf, frame * 8)) } catch (_: SecurityException) { null }
+        if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
             want = false
             setNotif("SnoreLog armed", "Microphone unavailable - open the app and arm again")
             return

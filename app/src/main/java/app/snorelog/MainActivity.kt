@@ -1360,11 +1360,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun exitInfo(): String {
+        if (Build.VERSION.SDK_INT < 30) return "" // exit reasons exist from Android 11
         return try {
             val am = getSystemService(android.app.ActivityManager::class.java)
             val l = am.getHistoricalProcessExitReasons(packageName, 0, 1)
             if (l.isEmpty()) "" else {
                 val e = l[0]
+                @Suppress("WrongConstant", "SwitchIntDef") // numbers, so newer reasons map without newer SDK constants
                 val r = when (e.reason) {
                     1 -> "EXIT_SELF"; 2 -> "SIGNALED"; 3 -> "LOW_MEMORY"; 4 -> "CRASH"; 5 -> "CRASH_NATIVE"
                     6 -> "ANR"; 7 -> "INITIALIZATION_FAILURE"; 8 -> "PERMISSION_CHANGE"; 9 -> "EXCESSIVE_RESOURCE_USAGE"

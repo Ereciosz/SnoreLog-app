@@ -15,7 +15,8 @@
         android:id="@+id/w_icon"
         android:layout_width="26dp"
         android:layout_height="26dp"
-        android:src="@drawable/ic_night"/>
+        android:src="@drawable/ic_night"
+        android:importantForAccessibility="no"/>
 
     <TextView
         android:id="@+id/w_btn"
