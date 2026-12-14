@@ -79,6 +79,9 @@ class LiveActivity : AppCompatActivity() {
         val st = Settings(this)
         val sr = Cfg.SAMPLE_RATE; val frame = sr / 10
         val minBuf = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            h.post { verdict.text = "Microphone permission needed" }; return
+        }
         val rec = try { AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, max(minBuf, frame * 8)) } catch (t: Throwable) { null }
         if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
             h.post { verdict.text = "Microphone unavailable (permission?)" }; return
