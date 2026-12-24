@@ -64,7 +64,7 @@ object Widget {
         val m = ev.sumOf { it.snoreMs } / 60000.0
         val peak = ev.maxOf { it.peak }
         val score = Score.calc(ev, sessions.filter { Night.key(it.first) == key }.sumOf { it.second - it.first } / 60000.0).score
-        val hm = SimpleDateFormat("HH:mm", Locale.getDefault())
+        val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).apply { timeZone = Night.zone(key) }
         return Data(status, run, "%.0f min".format(Locale.US, m), "$label - ${ev.size} events",
             "$label\nScore $score\n${ev.size} events\nLoudest %.0f dBFS\n${hm.format(Date(ev.first().ts))} - ${hm.format(Date(ev.last().ts))}".format(Locale.US, peak))
     }

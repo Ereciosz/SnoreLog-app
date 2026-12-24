@@ -13,10 +13,17 @@ import kotlin.math.min
 /** A "night" belongs to the date of the evening it started: events from 12:00 to 12:00 next day. */
 object Night {
     fun keyOf(c: Calendar) = c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
-    fun key(ts: Long) = keyOf(Calendar.getInstance().apply { timeInMillis = ts - 12 * 3600_000L })
+    /** The night [ts] belongs to, judged in the time zone the phone was in at that moment. */
+    fun key(ts: Long) = keyOf(Calendar.getInstance(Zones.at(ts)).apply { timeInMillis = ts - 12 * 3600_000L })
+    /** The date of night [key], for date arithmetic and labels only (not a point in time). */
     fun cal(key: Int): Calendar = Calendar.getInstance().apply { clear(); set(key / 10000, (key / 100) % 100 - 1, key % 100) }
-    /** Start of the night [key]: 12:00 on that date. */
-    fun startMs(key: Int): Long = cal(key).apply { set(Calendar.HOUR_OF_DAY, 12) }.timeInMillis
+    /** The time zone night [key] was recorded in (its midnight decides). */
+    fun zone(key: Int): TimeZone {
+        val z0 = Zones.at(Zones.noon(TimeZone.getTimeZone("UTC"), key) + 12 * 3600_000L)
+        return Zones.at(Zones.noon(z0, key) + 12 * 3600_000L)
+    }
+    /** Start of the night [key]: 12:00 on that date, in its own time zone. */
+    fun startMs(key: Int): Long = Zones.noon(zone(key), key)
     fun heat(t: Double, base: Int): Int {
         val lo = if (Look.contrast) 190 else if (Look.oled) 110 else 70
         return Color.argb((lo + (255 - lo) * t.coerceIn(0.0, 1.0)).toInt(), Color.red(base), Color.green(base), Color.blue(base))
@@ -124,14 +131,15 @@ class TimelineView(c: Context) : View(c) {
 
     private fun full(): Pair<Long, Long> {
         val hr = 3600_000L
-        val base = Night.cal(key).timeInMillis
+        val base = Night.startMs(key) - 12 * hr // midnight before the night, in its own zone
         var lo = base + 20 * hr
         var hi = base + 34 * hr
         if (events.isNotEmpty()) {
-            lo = min(lo, events.minOf { it.ts } / hr * hr)
-            hi = max(hi, (events.maxOf { it.ts + it.durMs } / hr + 1) * hr)
+            // whole local hours (also in zones with a half-hour offset)
+            lo = min(lo, base + Math.floorDiv(events.minOf { it.ts } - base, hr) * hr)
+            hi = max(hi, base + (Math.floorDiv(events.maxOf { it.ts + it.durMs } - base, hr) + 1) * hr)
         }
-        if (live > 0) hi = max(hi, (live / hr + 1) * hr)
+        if (live > 0) hi = max(hi, base + (Math.floorDiv(live - base, hr) + 1) * hr)
         return lo to hi
     }
 
@@ -231,9 +239,9 @@ class TimelineView(c: Context) : View(c) {
 
     override fun onDraw(cv: Canvas) {
         val hr = 3600_000L
-        fmtHm.timeZone = java.util.TimeZone.getDefault()
+        fmtHm.timeZone = Night.zone(key) // clock times as they were where the night was recorded
         val (lo, hi) = range()
-        val base = Night.cal(key).timeInMillis
+        val base = Night.startMs(key) - 12 * hr
         val l = PL; val r = PR; val top = dp(8f); val bot = height - dp(22f)
         val span = (hi - lo).toFloat()
         val steps = longArrayOf(5 * 60_000L, 10 * 60_000L, 30 * 60_000L, hr, 2 * hr, 3 * hr)

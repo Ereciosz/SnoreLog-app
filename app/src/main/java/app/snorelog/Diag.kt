@@ -35,6 +35,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Look.contrast = Settings(this).contrast
+        try { Zones.note(this) } catch (t: Throwable) { Diag.log(this, "time zone history unavailable: " + t.javaClass.simpleName) }
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(Look.delegateMode(Settings(this).themeMode))
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->

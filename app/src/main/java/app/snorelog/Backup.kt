@@ -109,6 +109,7 @@ object Backup {
                 ed.apply()
             }
         } finally { tmp.deleteRecursively() }
+        Zones.note(c) // the restored database brings its own time-zone history (or starts one)
         return n
     }
 }

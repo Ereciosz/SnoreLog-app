@@ -529,7 +529,11 @@ class MainActivity : AppCompatActivity() {
                     tv("Saves everything to one ZIP. Restoring replaces all data.", LABEL, sub),
                     button("Back up to ZIP", true) { backupOut.launch("SnoreLog_backup_" + SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) + ".zip") },
                     button("Restore from ZIP", true) { confirmRestore() },
-                    button("Export CSV", true) { export() })),
+                    button("Export CSV", true) { export() }),
+                card(
+                    tv("Time zones", TITLE),
+                    tv("Each night shows the clock times of the place it was recorded, so travelling never shifts it. Nights recorded before version 0.65 count as recorded in the phone's time zone at the time of the update.", LABEL, sub),
+                    button("Nights recorded in another time zone", true) { pastZoneDialog() })),
             page(card(
                 tv("SnoreLog", TITLE),
                 tv(aboutText, BODY, sub).apply { setLineSpacing(0f, 1.3f); setPadding(0, dp(4), 0, 0) },
@@ -651,6 +655,50 @@ class MainActivity : AppCompatActivity() {
     // Restoring it crashed (ClassCastException in CompoundButton) when the system recreated the activity.
     override fun onRestoreInstanceState(savedInstanceState: Bundle) { }
 
+    /** Common zones for correcting nights from before the time-zone history existed. */
+    private val commonZones = listOf("Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "America/Denver", "America/Phoenix",
+        "America/Chicago", "America/Mexico_City", "America/New_York", "America/Toronto", "America/Halifax", "America/Sao_Paulo",
+        "America/Argentina/Buenos_Aires", "Atlantic/Azores", "Europe/London", "Europe/Lisbon", "Europe/Dublin", "Europe/Paris",
+        "Europe/Berlin", "Europe/Warsaw", "Europe/Madrid", "Europe/Rome", "Europe/Athens", "Europe/Helsinki", "Europe/Kyiv",
+        "Europe/Istanbul", "Africa/Cairo", "Africa/Johannesburg", "Europe/Moscow", "Asia/Dubai", "Asia/Karachi", "Asia/Kolkata",
+        "Asia/Bangkok", "Asia/Singapore", "Asia/Shanghai", "Asia/Seoul", "Asia/Tokyo", "Australia/Perth", "Australia/Sydney",
+        "Pacific/Auckland")
+
+    /** Pick a range of past nights, then the zone they were recorded in. */
+    private fun pastZoneDialog() {
+        val picker = com.google.android.material.datepicker.MaterialDatePicker.Builder.dateRangePicker()
+            .setTitleText("Nights recorded elsewhere")
+            .setCalendarConstraints(com.google.android.material.datepicker.CalendarConstraints.Builder()
+                .setValidator(com.google.android.material.datepicker.DateValidatorPointBackward.now()).build())
+            .build()
+        picker.addOnPositiveButtonClickListener { r ->
+            val a = r.first ?: return@addOnPositiveButtonClickListener; val b = r.second ?: a
+            // the picker returns UTC midnights of the chosen dates
+            fun keyOf(ms: Long) = Night.keyOf(Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = ms })
+            pickZone(keyOf(a), keyOf(b))
+        }
+        picker.show(supportFragmentManager, "zones")
+    }
+
+    private fun pickZone(from: Int, to: Int) {
+        val now = System.currentTimeMillis()
+        val ids = (Zones.seen() + commonZones).distinct().map { TimeZone.getTimeZone(it) }
+            .sortedBy { it.getOffset(now) }
+        fun label(z: TimeZone): String {
+            val o = z.getOffset(Night.startMs(from)) / 60000
+            val off = "UTC" + (if (o < 0) "\u2212" else "+") + (Math.abs(o) / 60) + (if (o % 60 != 0) ":%02d".format(Locale.US, Math.abs(o) % 60) else "")
+            return z.id.substringAfterLast('/').replace('_', ' ') + "  ($off)"
+        }
+        val dFmt = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Time zone, " + dFmt.format(Night.cal(from).time) + (if (to != from) " \u2013 " + dFmt.format(Night.cal(to).time) else ""))
+            .setItems(ids.map { label(it) }.toTypedArray()) { _, i ->
+                bg({ Zones.setRange(this, from, to, ids[i].id) }) { refresh(); toast("Updated") }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private var startupDone = false
     /** First launch: battery/background advice. Runs once per process. */
     private fun startupDialogs() {
@@ -692,7 +740,7 @@ class MainActivity : AppCompatActivity() {
 
     private var cleaned = false
     override fun onResume() {
-        super.onResume(); catchUpNight(); tick.run(); playTick.run()
+        super.onResume(); Zones.note(this); catchUpNight(); tick.run(); playTick.run()
         if (!cleaned) { // clean up once per app start, not only when a recording starts
             cleaned = true
             val st = Settings(this)
@@ -1024,7 +1072,7 @@ class MainActivity : AppCompatActivity() {
         val hc = Calendar.getInstance()
         val perHour = DoubleArray(18)
         for (e in evAll) {
-            hc.timeInMillis = e.ts
+            hc.timeZone = Zones.at(e.ts); hc.timeInMillis = e.ts
             val hr = hc.get(Calendar.HOUR_OF_DAY)
             perHour[if (hr >= 18) hr - 18 else if (hr <= 11) hr + 6 else 0] += e.snoreMs / 60000.0
         }
@@ -1202,7 +1250,7 @@ class MainActivity : AppCompatActivity() {
     /** [auto] = called by the timer: the heavy part (database, charts, lists) is skipped when nothing changed since the last run. */
     private fun refresh(auto: Boolean = false) {
         if (Backup.restoring) return // the database file is being replaced
-        val tz = java.util.TimeZone.getDefault(); timeFmt.timeZone = tz; hmFmt.timeZone = tz
+        val tz = Night.zone(selected); timeFmt.timeZone = tz; hmFmt.timeZone = tz // times as they were where the night was recorded
         val st = Settings(this)
         val run = RecorderService.running
         val rec = RecorderService.recording
@@ -1229,7 +1277,7 @@ class MainActivity : AppCompatActivity() {
 
         val sigDb = Db(this)
         val sig = try { sigDb.signature() } finally { sigDb.close() }
-        val fullSig = "$sig|$run|$rec|${st.armed}|${Night.key(System.currentTimeMillis())}|$selected|${st.statsDays}|${st.trendScore}|${cal.month.timeInMillis}"
+        val fullSig = "$sig|$run|$rec|${st.armed}|${Night.key(System.currentTimeMillis())}|$selected|${st.statsDays}|${st.trendScore}|${cal.month.timeInMillis}|${Zones.version}"
         if (auto && fullSig == dataSig) return
         dataSig = fullSig
 
@@ -1242,7 +1290,7 @@ class MainActivity : AppCompatActivity() {
         storageTv.text = "Kept: ${clips.size} clips, ${mb(clips)}\nEvent records: ${all.size}\nRejected: ${rejAll.size} clips, ${mb(rejAll)}"
         if (st.armed && !run) {
             val last = sess.maxOfOrNull { it.second }
-            bannerText.text = "The system probably ended monitoring" + (if (last != null) " (last activity ${hmFmt.format(Date(last))})" else "") +
+            bannerText.text = "The system probably ended monitoring" + (if (last != null) " (last activity ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(last))})" else "") +
                 exitInfo() + "\nSet Battery to Unrestricted in Settings > Reliability, then arm again."
             bannerCard.visibility = View.VISIBLE
         } else bannerCard.visibility = View.GONE
@@ -1373,7 +1421,7 @@ class MainActivity : AppCompatActivity() {
                     10 -> "USER_REQUESTED"; 11 -> "USER_STOPPED"; 12 -> "DEPENDENCY_DIED"; 13 -> "OTHER"
                     14 -> "FREEZER"; 15 -> "PACKAGE_STATE_CHANGE"; 16 -> "PACKAGE_UPDATED"; else -> "UNKNOWN"
                 }
-                "\nAndroid says: $r at ${hmFmt.format(Date(e.timestamp))}" + (e.description?.let { " ($it)" } ?: "")
+                "\nAndroid says: $r at ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(e.timestamp))}" + (e.description?.let { " ($it)" } ?: "")
             }
         } catch (t: Throwable) { "" }
     }
@@ -1448,19 +1496,20 @@ class MainActivity : AppCompatActivity() {
         val all = db.all(); val pauses = db.pauses(); val sess = db.sessions(); val tags = db.allTags()
         db.close()
         val dir = File(getExternalFilesDir(null), "exports").also { it.mkdirs() }
-        val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US) // local time where recorded, with its UTC offset
+        fun isoOf(ts: Long): String { isoFmt.timeZone = Zones.at(ts); return isoFmt.format(Date(ts)) }
         val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         fun n1(v: Double) = "%.1f".format(Locale.US, v)
         fun nightDate(k: Int) = dayFmt.format(Night.cal(k).time)
 
         val fe = File(dir, "snore_events.csv")
         fe.writeText("timestamp_iso,timestamp_ms,duration_s,peak_dbfs,mean_dbfs,ai_score,snoring_s\n" + all.joinToString("\n") {
-            "${iso.format(Date(it.ts))},${it.ts},${n1(it.durMs / 1000.0)},${n1(it.peak)},${n1(it.mean)},${"%.2f".format(Locale.US, it.cls)},${n1(it.snoreMs / 1000.0)}"
+            "${isoOf(it.ts)},${it.ts},${n1(it.durMs / 1000.0)},${n1(it.peak)},${n1(it.mean)},${"%.2f".format(Locale.US, it.cls)},${n1(it.snoreMs / 1000.0)}"
         })
 
         val fp = File(dir, "snore_pauses.csv")
         fp.writeText("timestamp_iso,timestamp_ms,night,duration_s\n" + pauses.sortedBy { it.first }.joinToString("\n") {
-            "${iso.format(Date(it.first))},${it.first},${nightDate(Night.key(it.first))},${n1(it.second)}"
+            "${isoOf(it.first)},${it.first},${nightDate(Night.key(it.first))},${n1(it.second)}"
         })
 
         val byNight = all.groupBy { Night.key(it.ts) }

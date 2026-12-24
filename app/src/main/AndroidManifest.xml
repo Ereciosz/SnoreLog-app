@@ -18,6 +18,9 @@
         <activity android:name=".PrivacyActivity" android:exported="false"/>
         <activity android:name=".LiveActivity" android:exported="false" android:screenOrientation="portrait"/>
         <receiver android:name=".WatchdogReceiver" android:exported="false"/>
+        <receiver android:name=".ZoneReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter>
+        </receiver>
         <receiver android:name=".SnoreWidget" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/snore_widget"/>

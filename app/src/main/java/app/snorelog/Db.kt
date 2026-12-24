@@ -20,7 +20,7 @@ data class Ev(val id: Long, val ts: Long, val durMs: Long, val peak: Double, val
     val hasClip get() = path.isNotEmpty()
 }
 
-class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 6) {
+class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 7) {
     override fun onCreate(d: SQLiteDatabase) {
         d.execSQL("CREATE TABLE events(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, dur INTEGER, peak REAL, mean REAL, path TEXT, " +
             // band: legacy column, no longer written or read (SQLite cannot drop it cheaply)
@@ -65,6 +65,28 @@ class Db(private val ctx: Context) : SQLiteOpenHelper(ctx, "snore.db", null, 6) 
         d.execSQL("CREATE TABLE IF NOT EXISTS nights(k INTEGER PRIMARY KEY, tags TEXT)")
         d.execSQL("CREATE TABLE IF NOT EXISTS pauses(ts INTEGER, dur REAL)")
         d.execSQL("CREATE TABLE IF NOT EXISTS sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, s INTEGER, e INTEGER)")
+        d.execSQL("CREATE TABLE IF NOT EXISTS zones(ts INTEGER, tz TEXT)") // time-zone history, see Zones
+    }
+
+    fun zones(): List<Pair<Long, String>> {
+        val out = ArrayList<Pair<Long, String>>()
+        readableDatabase.rawQuery("SELECT ts,tz FROM zones ORDER BY ts", null).use { while (it.moveToNext()) out.add(it.getLong(0) to it.getString(1)) }
+        return out
+    }
+
+    fun addZone(ts: Long, tz: String) {
+        writableDatabase.insert("zones", null, ContentValues().apply { put("ts", ts); put("tz", tz) })
+    }
+
+    /** Zone [tz] from [a] to [b]; from [b] on, [after] (the zone that applied there before). */
+    fun setZoneRange(a: Long, b: Long, tz: String, after: String) {
+        val d = writableDatabase
+        d.beginTransaction()
+        try {
+            d.execSQL("DELETE FROM zones WHERE ts>=? AND ts<=?", arrayOf<Any>(a, b))
+            d.execSQL("INSERT INTO zones(ts,tz) VALUES(?,?),(?,?)", arrayOf<Any>(a, tz, b, after))
+            d.setTransactionSuccessful()
+        } finally { d.endTransaction() }
     }
 
     fun insertPause(ts: Long, durS: Double) {
